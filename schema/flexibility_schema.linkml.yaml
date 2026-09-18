@@ -1,0 +1,5354 @@
+id: https://example.org/flexibility
+name: flexibility-schema
+description: |-
+  Metamodello del dominio Flessibilita' (Flexibility Data Model).
+  Trascrive le entita' di reading_material/Flexibility Data Model.jpg:
+  corsia Bidding (FlexCompetition -> FlexBallot -> FlexBid), corsia Asset
+  (FlexInterface, Aggregate/FlexUva, risorse Flex*), corsia Dispatch
+  (FlexRequest, FlexOffer, FlexInstruction -> Origin).
+
+  Flexibility domain metamodel: the Bidding lane, the Asset lane (flex
+  interface + aggregation), the Dispatch lane, the Enrollment lane and the
+  Property/Origin measurement vocabulary.
+
+  REGOLA FONDANTE - un tipo per tecnologia.
+  Questo schema NON e' un overlay del vocabolario EMS: e' il proprio modello di
+  asset, con il proprio deployment. Ogni tecnologia che puo' erogare
+  flessibilita' esiste UNA volta sola, si chiama Flex* e implementa
+  FlexInterface. Non esistono coppie tipo-semplice / tipo-flex (nessun
+  Photovoltaic accanto a FlexPv), nessun gemello `flex_twin`, nessun ripiego
+  generico FlexAsset. Gli asset che portano solo topologia o contesto (Site,
+  PDR, Zone, Transformer, Machinery, FunctionalDestination,
+  ElectricalSubstation, HeatPlant, SteamBoiler, AHUPlant, AHU,
+  CompressedAirPlant, Compressor, MultipurposePump) conservano il nome semplice
+  e NON implementano FlexInterface.
+  Abilitare una nuova tecnologia = aggiungere una classe Flex*.
+  La continuita' ontologica con lo schema EMS e' dichiarata per mapping
+  (`broad_mappings: [brainwatt:Photovoltaic]` su FlexPv, ...) e non riusando il
+  class_uri EMS: shaclgen indicizza le node shape sul class_uri ed emette
+  `sh:closed true`, quindi un tipo Flex* con il class_uri EMS applicherebbe i
+  vincoli di flessibilita' a ogni istanza EMS semplice appena i due grafi
+  vengono fusi.
+
+  Cinque livelli, deliberatamente distinti:
+
+  1. VOCABOLARIO DI MISURA (section "Enums & Basic Types") - Property e Origin.
+     Property nomina la grandezza e ne fissa l'unita'; Origin E' la serie: porta
+     `topic`, la chiave della serie sul time-series DB esterno, piu' i
+     qualificatori di serie (provenienza, ruolo di mercato, quantile, versione,
+     produttore, autorita' di misura, risoluzione, validita'). Un solo Property
+     per grandezza, N Origin per rappresentare stima/misura, P10/P50/P90,
+     versioni di baseline e misure del gestore di rete (RF-11, RF-14, RF-39).
+
+  2. ASSET (sections "Interfaces" / "Assets") - Asset, le interfacce di vettore
+     energetico e di misura, e gli asset di sola topologia o contesto.
+
+  3. FLESSIBILITA' (sections "Aggregation" / "Flexibility") - FlexInterface,
+     l'interfaccia che una risorsa implementa per essere flessibile (misure
+     stimate vs effettive, inviluppo di modulazione strutturato in
+     ModulationCapability, stato di qualifica), le sei risorse Flex* (FlexPv,
+     FlexPod, FlexHeatPump, FlexLoad, FlexBess, FlexEvcs) e gli aggregati (FlexUva
+     e i tipizzati derivati).
+     La flessibilita' e' una sfaccettatura della risorsa, non un satellite:
+     FlexInterface e' anche il range di FlexBallot.flex_assets, FlexBid.resource,
+     BidAward.resource, FlexOffer.produced_by e Aggregate.aggregates, cosi' che
+     il percorso ballot -> unita' -> risorsa -> misura sia di tre salti e non
+     richieda inline fragment. L'ordine di fornitura (FlexRequest) NON punta
+     alla risorsa: pende dall'esito d'asta (BidAward) e raggiunge l'unita' e i
+     suoi membri da li' (BidAward.resource -> Aggregate.aggregates /
+     AggregateMembership).
+
+  4. ABILITAZIONE (section "Enrollment") - MarketProfile e
+     ParticipationThreshold (regole versionate e datate), FlexEnrollment,
+     EndUserConsent, AggregateMembership, AggregateInclusion. Record
+     bitemporali in sola aggiunta (mixin RecordedFact): lo stato di
+     abilitazione di una risorsa o la composizione di un'unita' a una data di
+     validita' e a una data di conoscenza sono ricostruibili per query
+     (RF-01, RF-03, RF-05, RF-06, RF-07, RF-26, RF-46).
+     `FlexInterface.qualification_status` e `Aggregate.aggregates` restano come
+     proiezioni dello stato corrente, NON autoritative.
+
+  5. MERCATO (sections "Bidding" / "Dispatch" / "Nomination & Settlement") -
+     competizione, ballot, bid ed esiti d'asta (BidAward), dichiarazioni di
+     disponibilita' del BSP successive al bid (AvailabilityDeclaration);
+     richiesta (ordine di fornitura, agganciata all'esito d'asta), offerta,
+     istruzione di dispacciamento; nomina della
+     disponibilita' (FlexNomination), consuntivazione (SettlementDetermination),
+     importi liquidati e redistribuzione (SettledAmount, RedistributionShare).
+
+  DUE LANE DI PERSISTENZA - vedi `subsets:`.
+  `graph_lane` (Dgraph/GraphQL): asset, Property, Origin, aggregazione,
+  FlexInterface, ModulationCapability, GridPerimeter. `market_lane` (DB
+  relazionale): mercato, abilitazione, accountability. I valori campionati non
+  stanno in nessuna delle due: vivono sul time-series DB, indirizzati da
+  `Origin.topic`.
+  scripts/lanes.py estrae i due sottoschemi da questo file; graphqlgen.py gira
+  sul primo, sqltablegen sul secondo.
+
+  I vincoli di conformita' al JRC Code of Conduct v1.0 e le regole di
+  derivazione verso la forma CoC / SAREF4ENER NON stanno qui: stanno in
+  linkml/flexibility_coc.shacl.ttl (sh:NodeShape + sh:SPARQLRule, eseguibile
+  con pySHACL advanced=True).
+
+  Convenzione: le citazioni di standard (ETSI TS 103 264 / TS 103 410-1,
+  JRC CoC v1.0) vanno in `description:` o nei commenti, MAI nelle annotations:
+  graphqlgen.py ammette solo un insieme chiuso di chiavi di docstring.
+
+  A seguito di modifiche, allineare la versione dello schema!
+
+prefixes:
+  linkml: https://w3id.org/linkml/
+  flex: https://example.org/flexibility/
+  brainwatt: https://example.org/brainwatt/
+  brick: https://example.org/brick
+  s4bldg: https://saref.etsi.org/saref4bldg/
+  s4ener: https://saref.etsi.org/saref4ener/
+  saref: https://saref.etsi.org/core/
+  om: http://www.ontology-of-units-of-measure.org/resource/om-2/
+  foaf: http://xmlns.com/foaf/0.1/
+  time: http://www.w3.org/2006/time#
+  xsd: http://www.w3.org/2001/XMLSchema#
+
+default_prefix: flex
+
+imports:
+  - linkml:types
+
+default_range: string
+
+# ---------------------------------------------------------------------------
+# Lane di persistenza
+#
+# Lo schema e' uno; i backend sono due, piu' un terzo che non ospita classi.
+# scripts/lanes.py estrae i due sottoschemi da questo file leggendo `in_subset:`
+# e riscrive in chiave esterna (uriorcurie) ogni slot che attraversa la
+# frontiera - perche' un arco fra due store non esiste. graphqlgen.py gira sul
+# sottoschema graph_lane, sqltablegen su quello market_lane.
+#
+# NB: `in_subset` non e' consumato da nessun generatore LinkML (in 1.11 lo
+# leggono solo un report di copertura e schemasynopsis). E' una dichiarazione
+# per scripts/lanes.py, non un meccanismo che il framework applica.
+# ---------------------------------------------------------------------------
+
+subsets:
+  graph_lane:
+    description: |-
+      Dgraph / GraphQL. Anagrafica asset, grandezze (Property), serie (Origin),
+      aggregazione, FlexInterface, inviluppo di modulazione, perimetri di rete
+      (GridPerimeter). E' il grafo su cui girano le letture operative e la UI.
+  market_lane:
+    description: |-
+      DB relazionale. Mercato, abilitazione, accountability: cio' che genera
+      obbligazioni o produce effetti economici e deve essere conservato e
+      ricostruibile (RF-46).
+  timeseries_lane:
+    description: |-
+      Time-series DB esterno. Non contiene classi di questo schema: i campioni
+      sono indirizzati da `Origin.topic`, e `Origin.series_key` ne e' l'identita'
+      chiave+versione. Dichiarato qui perche' il terzo store esista nel modello e
+      non solo nella documentazione.
+
+# ---------------------------------------------------------------------------
+# Custom types
+# ---------------------------------------------------------------------------
+
+types:
+  IsoDuration:
+    typeof: string
+    base: str
+    uri: xsd:duration
+    description: |-
+      Durata in formato ISO-8601 / xsd:duration (es. "PT23M", "PT2H", "PT15M").
+      SAREF4ENER e il JRC CoC usano questo lessico (s4ener:hasDefaultDuration,
+      s4ener:hasFailsafeDuration, s4ener:hasPowerLimitDuration).
+      NB: il formato Piclo / EN 50631 "HH:MM:SS" (es. "00:23:00") NON e' un
+      lessico xsd:duration valido: la conversione hh:mm:ss <-> PTnHnMnS e'
+      responsabilita' delle regole di lift in flexibility_coc.shacl.ttl,
+      non di questo tipo.
+      Nel generatore GraphQL viene reso come scalare String.
+    pattern: '^P(?!$)(\d+Y)?(\d+M)?(\d+D)?(T(?=\d)(\d+H)?(\d+M)?(\d+(\.\d+)?S)?)?$'
+
+# ---------------------------------------------------------------------------
+# Global slots (solo quelli davvero condivisi; il resto sono attributes)
+#
+# I blocchi "shared measures" e "shared technical data" sono la ridichiarazione
+# standalone dei global slot di brainwatt_schema.linkml.yaml.
+# ---------------------------------------------------------------------------
+
+slots:
+  id:
+    identifier: true
+    range: string
+    required: true
+
+  # -- shared descriptive fields (kind: field) ------------------------------
+  name:
+    range: string
+    required: true
+    annotations:
+      kind: field
+      title: Nome
+      search_by: term
+  tags:
+    range: string
+    multivalued: true
+    annotations:
+      kind: field
+      title: Tag
+      search_by: term
+
+  # Identificatore esterno assegnato dalla piattaforma di mercato
+  # (Piclo: piclo_asset_id, piclo_bid_id, competition_id ... normalizzati qui).
+  external_id:
+    range: string
+    annotations:
+      kind: field
+      title: ID Esterno
+      search_by: term
+
+  # -- shared measures (kind: measure) --------------------------------------
+  voltage:
+    range: Property
+    annotations:
+      kind: measure
+      title: Tensione
+      uom: VOLT
+  current:
+    range: Property
+    annotations:
+      kind: measure
+      title: Corrente
+      uom: AMPERE
+  active_energy:
+    range: Property
+    related_mappings:
+      - s4ener:Energy
+    annotations:
+      kind: measure
+      title: Energia Attiva
+      uom: KILOWATT_HOUR
+  active_power:
+    range: Property
+    related_mappings:
+      - s4ener:Power
+    annotations:
+      kind: measure
+      title: Potenza Attiva
+      uom: KILOWATT
+  thermal_energy:
+    range: Property
+    annotations:
+      kind: measure
+      title: Energia Termica
+      uom: KILOWATT_HOUR
+  cooling_energy:
+    range: Property
+    annotations:
+      kind: measure
+      title: Energia Frigorifera
+      uom: KILOWATT_HOUR
+  corrected_gas_volume:
+    range: Property
+    annotations:
+      kind: measure
+      title: Quantita Corretta Gas
+      uom: STANDARD_CUBIC_METER
+  produced_active_energy:
+    range: Property
+    related_mappings:
+      - s4ener:Energy
+      - s4ener:Production
+    annotations:
+      kind: measure
+      title: Energia Attiva Prodotta
+      uom: KILOWATT_HOUR
+  product_quantity:
+    range: Property
+    annotations:
+      kind: measure
+      title: Quantita Prodotto
+      uom: '[TON, KILOGRAM, LITER]'
+  ambient_humidity:
+    range: Property
+    annotations:
+      kind: measure
+      title: Umidita Ambiente
+      uom: PERCENT
+  ambient_temperature:
+    range: Property
+    annotations:
+      kind: measure
+      title: Temperatura Ambiente
+      uom: DEGREE_CELSIUS
+  external_humidity:
+    range: Property
+    annotations:
+      kind: measure
+      title: Umidita Esterna
+      uom: PERCENT
+  external_temperature:
+    range: Property
+    annotations:
+      kind: measure
+      title: Temperatura Esterna
+      uom: DEGREE_CELSIUS
+  cop:
+    range: Property
+    annotations:
+      kind: measure
+      title: Coefficiente di Performance(COP)
+      uom: NONE
+  status:
+    range: Property
+    annotations:
+      kind: measure
+      title: Status
+      uom: NONE
+
+  # -- shared technical data (kind: technical_data) -------------------------
+  nominal_power:
+    range: integer
+    # In SAREF4ENER la potenza nominale e' un s4ener:NominalPowerLimit con
+    # hasNominalConsumption / hasNominalProduction (saref:PropertyValue), non uno scalare.
+    related_mappings:
+      - s4ener:NominalPowerLimit
+    annotations:
+      kind: technical_data
+      title: Potenza nominale
+      uom: KILOWATT
+  nominal_cop:
+    range: float
+    annotations:
+      kind: technical_data
+      title: COP nominale
+      uom: NONE
+  operating_pressure:
+    range: float
+    annotations:
+      kind: technical_data
+      title: Pressione di esercizio
+      uom: BAR
+  area:
+    range: integer
+    annotations:
+      kind: technical_data
+      title: Superfice
+      uom: SQUARE_METER
+  serial_number:
+    range: string
+    exact_mappings:
+      - s4ener:serialNumber
+    annotations:
+      kind: technical_data
+      title: Matricola
+      uom: NONE
+  served_area:
+    range: string
+    annotations:
+      kind: technical_data
+      title: Area servita
+      uom: NONE
+  customer_type:
+    range: string
+    annotations:
+      kind: technical_data
+      title: Tipologia di utenza
+      uom: NONE
+  provider:
+    range: string
+    annotations:
+      kind: technical_data
+      title: Fornitore
+      uom: NONE
+
+# ---------------------------------------------------------------------------
+# Enums
+#
+# Uom e OriginType sono la ridichiarazione standalone degli enum EMS.
+# Dove esiste un individuo corrispondente in saref4ener.ttl, `meaning:` lo
+# indica. Attenzione: si usano SEMPRE le grafie dell'ontologia, non quelle
+# (a volte errate) delle tabelle del CoC - vedi le note nei singoli enum.
+# ---------------------------------------------------------------------------
+
+enums:
+
+  Uom:
+    permissible_values:
+      NONE: {}
+      KILOWATT_HOUR: {}
+      KILOVAR_HOUR: {}
+      KILOVOLT_AMPERE_HOUR: {}
+      KILOWATT: {}
+      KILOVAR: {}
+      KILOVOLT_AMPERE: {}
+      HERTZ: {}
+      VOLT: {}
+      AMPERE: {}
+      PERCENT: {}
+      DEGREE_CELSIUS: {}
+      WATT_PER_SQUARE_METER: {}
+      CUBIC_METER: {}
+      CUBIC_METER_PER_HOUR: {}
+      STANDARD_CUBIC_METER: {}
+      STANDARD_CUBIC_METER_PER_HOUR: {}
+      BAR: {}
+      METERS_PER_SECOND: {}
+      KILOWATT_HOUR_PER_KILOGRAM: {}
+      PARTS_PER_MILLION: {}
+      PASCAL: {}
+      SQUARE_METER: {}
+      LATITUDE: {}
+      LONGITUDE: {}
+      EURO: {}
+      TON_CO2_EQ: {}
+      KG_CO2_EQ: {}
+      TON_CO2_EQ_PER_TON: {}
+      TON_CO2_EQ_PER_KG: {}
+      TON_CO2_EQ_PER_LITER: {}
+      KG_CO2_EQ_PER_KG: {}
+      KG_CO2_EQ_PER_TON: {}
+      KG_CO2_EQ_PER_LITER: {}
+      TON_CO2_EQ_PER_SQUARE_METER: {}
+      KG_CO2_EQ_PER_SQUARE_METER: {}
+      EURO_PER_KILOWATT_HOUR:
+        meaning: s4ener:EuroPerKilowattHour
+      EURO_PER_STANDARD_CUBIC_METER_HOUR: {}
+      TON_CO2_EQ_PER_KILOWATT_HOUR: {}
+      KILOWATT_HOUR_PER_SQUARE_METER: {}
+      HOUR: {}
+      SECOND: {}
+      TEP: {}
+      TEP_PER_DEGREE_DAY: {}
+      TEP_PER_SQUARE_METER: {}
+      TEP_PER_TON: {}
+      TEP_PER_KG: {}
+      TEP_PER_LITER: {}
+      DEGREE_DAYS: {}
+      TON_PER_HOUR: {}
+      TON: {}
+      KILOGRAM: {}
+      LITER: {}
+      KILOGRAM_PER_HOUR: {}
+    annotations:
+      section: Enums & Basic Types
+
+  OriginType:
+    description: |-
+      Tipo di origine di una serie. I primi valori sono quelli dello schema
+      EMS; ESTIMATED e BASELINE sono l'estensione di scope flessibilita'
+      (stimato vs effettivo vs baseline di riferimento della FlexInterface).
+    # s4ener:Calculated copre indistintamente FORECASTED, PLANNED, ESTIMATED e
+    # BASELINE: `meaning:` e' dichiarato solo dove la corrispondenza e' univoca.
+    related_mappings:
+      - s4ener:ValueSource
+    permissible_values:
+      ACTUAL:
+        meaning: s4ener:Measured
+      FORECASTED: {}
+      PLANNED: {}
+      ACTUAL_15MINUTES: {}
+      ACTUAL_30MINUTES: {}
+      ACTUAL_1HOUR: {}
+      ACTUAL_1DAY: {}
+      ACTUAL_1WEEK: {}
+      ACTUAL_1MONTH: {}
+      ESTIMATED:
+        description: Serie stimata / prevista dal motore di flessibilita'.
+      BASELINE:
+        description: Serie di riferimento per il calcolo della flessibilita'.
+
+  NeedDirection:
+    # EXPORT e' il verso di s4ener:EnergyProducer, IMPORT quello di
+    # s4ener:EnergyConsumer; non `meaning:` perche' un ruolo non e' una direzione.
+    related_mappings:
+      - s4ener:RoleType
+    permissible_values:
+      EXPORT:
+        description: Turn-Up (generazione / scarica).
+      IMPORT:
+        description: Turn-Down (riduzione del prelievo).
+
+  MarketType:
+    permissible_values:
+      AVAILABILITY_AND_UTILISATION: {}
+      UTILISATION_ONLY: {}
+
+  BidStatus:
+    permissible_values:
+      DRAFT: {}
+      SUBMITTED: {}
+      ACCEPTED: {}
+      PARTIALLY_ACCEPTED: {}
+      REJECTED: {}
+
+  InstructionStatus:
+    description: Stato di una FlexInstruction lungo il ciclo di dispacciamento.
+    # Gli individui s4ener:InstructionStatus: New, Accepted, Rejected, Started,
+    # Succeeded, Revoked, Aborted. EXPIRED non ha controparte.
+    exact_mappings:
+      - s4ener:InstructionStatus
+    permissible_values:
+      ISSUED:
+        meaning: s4ener:New
+      ACCEPTED:
+        meaning: s4ener:Accepted
+      REJECTED:
+        meaning: s4ener:Rejected
+      IN_PROGRESS:
+        meaning: s4ener:Started
+      COMPLETED:
+        meaning: s4ener:Succeeded
+      # Revoked: ritirata dall'emittente. Aborted (FAILED) e' l'interruzione lato risorsa.
+      CANCELLED:
+        meaning: s4ener:Revoked
+      FAILED:
+        meaning: s4ener:Aborted
+      EXPIRED:
+        description: |-
+          Scadenza temporale (`expires_at`) superata senza applicazione: il
+          comando non deve piu' essere eseguito (RF-35).
+
+  QualificationStatus:
+    permissible_values:
+      DRAFT: {}
+      PENDING_DSO_APPROVAL: {}
+      QUALIFIED: {}
+      REJECTED: {}
+
+  AggregateType:
+    description: |-
+      Tipo di aggregato. UVA e' l'aggregato generico (Unita' Virtuale
+      Abilitata) da cui gli strumenti di derivazione ricavano gli aggregati
+      tipizzati navigando la gerarchia.
+    permissible_values:
+      UVA: {}
+      PV: {}
+      EV: {}
+      BESS: {}
+      HEAT_PUMP: {}
+      DEMAND_RESPONSE: {}
+      MIXED: {}
+
+  PowerType:
+    description: |-
+      Tipo di potenza su cui la risorsa e' abilitata a modulare. Le soglie
+      minime di partecipazione e l'inviluppo di modulazione sono distinti per
+      tipo di potenza.
+    permissible_values:
+      ACTIVE: {}
+      REACTIVE: {}
+      APPARENT: {}
+
+  SeriesUsage:
+    description: |-
+      Ruolo di una serie temporale nel ciclo di flessibilita'. I primi valori
+      sono quelli di s4ener:hasUsage - dove l'individuo s4ener:Usage
+      corrispondente esiste in SAREF4ENER v2.1.1 e' dichiarato come `meaning:` -
+      gli ultimi coprono i ruoli del ciclo di mercato (nomina, erogazione), che
+      non hanno controparte SAREF4ENER. I quantitativi richiesti (competizione e
+      ordine di fornitura) sono scalari e non serie: non esiste un ruolo
+      REQUESTED.
+    permissible_values:
+      EXPECTED: {}
+      MINIMUM:
+        meaning: s4ener:Minimum
+      MAXIMUM:
+        meaning: s4ener:Maximum
+      AVERAGE:
+        meaning: s4ener:Average
+      BASELINE:
+        meaning: s4ener:BaseLine
+      SET_POINT:
+        meaning: s4ener:SetPoint
+      UPFLEX:
+        meaning: s4ener:Upflex
+      DOWNFLEX:
+        meaning: s4ener:Downflex
+      CONSUMPTION:
+        meaning: s4ener:Consumption
+      PRODUCTION:
+        meaning: s4ener:Production
+      NOMINATED: {}
+      DELIVERED: {}
+
+  MeasurementAuthority:
+    description: |-
+      Soggetto responsabile della misura da cui la serie deriva. Le misure del
+      gestore di rete prevalgono su quelle proprie in fase di riconciliazione.
+    permissible_values:
+      BSP:
+        description: Misura propria del BSP.
+      DSO:
+        description: Misura del distributore; prevale in riconciliazione.
+      TSO: {}
+      METER_OPERATOR: {}
+
+  EnrollmentStatus:
+    description: |-
+      Stato di abilitazione di una risorsa presso il DSO. Lo stato *corrente* e'
+      quello del record FlexEnrollment valido alla data richiesta e conosciuto
+      alla data di interrogazione; QualificationStatus, sulla risorsa, ne e' la
+      proiezione non autoritativa.
+    permissible_values:
+      DRAFT: {}
+      REQUESTED:
+        description: Richiesta di abilitazione trasmessa al DSO.
+      PENDING_DSO_APPROVAL: {}
+      QUALIFIED:
+        description: Risorsa abilitata; puo' concorrere alle sessioni.
+      SUSPENDED:
+        description: Abilitazione sospesa, non revocata.
+      REVOKED:
+        description: Abilitazione revocata dal DSO o su richiesta.
+      EXPIRED:
+        description: Validita' dell'abilitazione scaduta senza rinnovo.
+      REJECTED: {}
+
+  BaselineMethod:
+    description: |-
+      Metodologia con cui una baseline e' stata determinata (RF-13). Il profilo
+      dichiara i metodi ammessi (MarketProfile.allowed_baseline_methods); la
+      serie registra il metodo applicato (Origin.baseline_method), perche' in
+      consuntivazione due baseline prodotte dallo stesso componente con regole
+      diverse devono restare distinguibili.
+    permissible_values:
+      BSP_DECLARED:
+        description: Stima dichiarata dal BSP.
+      HISTORICAL_AVERAGE:
+        description: Media storica su giorni omogenei privi di servizio.
+      DSO_DETERMINED:
+        description: Baseline calcolata dal distributore (RF-15).
+
+  AwardStage:
+    description: |-
+      Stadio di un esito d'asta (RF-21): l'esito preliminare e quello definitivo
+      sono record BidAward distinti, non aggiornamenti dello stesso record.
+    # s4ener:ScopeType distingue la versione preliminare da quella impegnativa
+    # ("usually an incentive table or power plan").
+    close_mappings:
+      - s4ener:ScopeType
+    permissible_values:
+      PRELIMINARY:
+        meaning: s4ener:Preliminary
+      DEFINITIVE:
+        meaning: s4ener:Committed
+
+  AvailabilityChangeCause:
+    description: |-
+      Causa di una variazione della disponibilita' dichiarata dal BSP dopo
+      l'invio di un bid (AvailabilityDeclaration): guasto o manutenzione di un
+      membro dell'unita', perdita di eleggibilita' o revoca dell'adesione di una
+      risorsa, vincolo di rete, revisione della stima. La causa e' un enum e non
+      testo libero perche' la consuntivazione e gli indicatori di affidabilita'
+      (RF-40) devono poter distinguere l'indisponibilita' tecnica da quella
+      amministrativa.
+    permissible_values:
+      ASSET_FAULT:
+        description: Guasto di una o piu' risorse membri (es. BESS fuori servizio).
+      MAINTENANCE:
+        description: Indisponibilita' programmata di una o piu' risorse membri.
+      ELIGIBILITY_LOSS:
+        description: |-
+          Una risorsa membro ha perso l'eleggibilita' (abilitazione sospesa o
+          revocata, misura non conforme, capacita' sotto soglia) dopo il bid.
+      CONSENT_REVOKED:
+        description: Revoca dell'adesione dell'utente finale di una risorsa membro.
+      GRID_CONSTRAINT:
+        description: Vincolo di rete locale che limita la modulazione.
+      FORECAST_REVISION:
+        description: Revisione della stima di flessibilita' disponibile.
+      OTHER: {}
+
+  NominationStatus:
+    description: |-
+      Stato di una nomina di disponibilita'. CALCULATED e' la determinazione
+      interna (RF-23, prodotta da BSP-I); SUBMITTED e' l'invio formale (RF-24,
+      BSP-M); CONFIRMED registra la verifica di corretta ricezione; FAILED il
+      mancato invio o il rigetto. La "nomina efficace" di RF-25 non e' uno stato
+      ma una query: l'ultimo record CONFIRMED valido alla data richiesta - in
+      assenza di nuove comunicazioni resta efficace il record precedente.
+    permissible_values:
+      CALCULATED: {}
+      SUBMITTED: {}
+      CONFIRMED: {}
+      FAILED: {}
+
+  SettlementStage:
+    description: |-
+      Stadio di una determinazione di consuntivazione. SIMULATED e' la verifica
+      preventiva di sostenibilita' della baseline dichiarata, calcolata prima
+      dell'invio (RF-16); PRELIMINARY e' la determinazione interna del servizio
+      fornito (RF-38, RF-39); RECONCILED e' la determinazione riconciliata con i
+      dati di misura ufficiali del DSO, che prevalgono (RF-39).
+    related_mappings:
+      - s4ener:ScopeType
+    permissible_values:
+      SIMULATED: {}
+      PRELIMINARY:
+        meaning: s4ener:Preliminary
+      RECONCILED: {}
+
+  GridPerimeterType:
+    description: |-
+      Livello topologico di un perimetro di rete pubblicato dal DSO (RF-08):
+      il perimetro entro cui un prodotto di flessibilita' si applica e le
+      risorse devono ricadere per essere eleggibili (RF-09).
+    permissible_values:
+      PRIMARY_SUBSTATION: {}
+      SECONDARY_SUBSTATION: {}
+      FEEDER: {}
+      ZONE: {}
+
+  # ---- Ricarica veicoli elettrici -----------------------------------------
+  # Il vocabolario minimo che serve a un ottimizzatore per emettere comandi
+  # validi verso una stazione di ricarica senza sapere quale protocollo la
+  # attesta. Tutto cio' che e' osservabile (stati compresi) e' una Property e
+  # non un enum: i protocolli espongono vocabolari di stato inconciliabili
+  # (5 valori OCPP, 4 CEI PAS, 12 nell'API REST del wallbox) e normalizzarli e'
+  # compito del connettore EMS, non dello schema.
+
+  ControlGranularity:
+    description: |-
+      Livello a cui un comando puo' essere indirizzato su una stazione di
+      ricarica. La CEI PAS 57-127 espone al RO la sola vista aggregata di
+      stazione (il CIR nasconde la struttura sottostante); OCPP indirizza il
+      singolo EVSE (`evseId`, con 0 riservato all'intera stazione) e cosi' fa
+      l'API REST del wallbox (numero di serie dell'EVSE). Non esiste il valore
+      CONNECTOR: nessuna delle interfacce controlla a quel livello.
+    permissible_values:
+      STATION: {}
+      EVSE: {}
+
+  SetpointUnit:
+    description: |-
+      Unita' in cui la risorsa accetta il valore di comando. OCPP
+      `chargingRateUnit` ammette W o A; il wallbox REST limita per corrente
+      (`maxCurrent`); il CMP della CEI 0-21 Allegato X e' in potenza. Un
+      ottimizzatore che emette kW verso una risorsa comandabile solo in ampere
+      produce comandi rifiutati.
+    permissible_values:
+      KILOWATT: {}
+      AMPERE: {}
+
+  ConnectorType:
+    description: |-
+      Tipo di presa, secondo IEC 62196 e l'enumerazione `ConnectorEnumType` di
+      OCPP 2.x, ridotta a cio' che e' installato sul mercato italiano.
+    permissible_values:
+      TYPE1: {}
+      TYPE2: {}
+      TYPE2_CABLE: {}
+      CCS1: {}
+      CCS2: {}
+      CHADEMO: {}
+      SCHUKO: {}
+      OTHER: {}
+
+  CurrentType:
+    description: |-
+      Natura dell'alimentazione di un EVSE. Senza questo dato `max_current` non
+      e' interpretabile: 16 A valgono 3,7 kW in monofase e 11 kW in trifase.
+    # Gli individui s4ener:PowerSource; BatteryPowerSource non e' un'alimentazione di EVSE.
+    exact_mappings:
+      - s4ener:PowerSource
+    permissible_values:
+      AC_1_PHASE:
+        meaning: s4ener:MainsSinglePhase
+      AC_3_PHASE:
+        meaning: s4ener:Mains3Phase
+      DC:
+        meaning: s4ener:DCPowerSource
+
+# ---------------------------------------------------------------------------
+# Classes
+# ---------------------------------------------------------------------------
+
+classes:
+
+  # ---- Schema metadata ------------------------------------------------------
+
+  SchemaMetadata:
+    in_subset:
+      - graph_lane
+      - market_lane
+    abstract: true
+    annotations:
+      version: 5.5.1
+    slots:
+      - id
+
+  # ======================================================================
+  # 1. VOCABOLARIO DI MISURA - tipi di base
+  #
+  # Property nomina la grandezza, Origin E' la serie. Nessun `imports:`: la
+  # continuita' con lo schema EMS e' dichiarata per mapping, la fusione avviene
+  # a livello RDF.
+  # ======================================================================
+
+  Property:
+    in_subset:
+      - graph_lane
+    class_uri: saref:Property
+    # Gli individui saref:Property che SAREF4ENER definisce: una Property con uom
+    # KILOWATT e' s4ener:Power, con uom KILOWATT_HOUR e' s4ener:Energy.
+    related_mappings:
+      - s4ener:Power
+      - s4ener:Energy
+    description: |-
+      La GRANDEZZA misurabile di un asset: la nomina e ne fissa l'unita'. E'
+      esattamente il ruolo di saref:Property - SAREF4ENER v2.1.1 tipizza
+      s4ener:Power e s4ener:Energy come individui saref:Property - da cui il
+      class_uri. Non
+      porta ne' valori ne' qualificatori di serie. Un asset ha una sola Property
+      per grandezza (una sola `produced_active_power`); le N serie che la
+      descrivono - misura, previsione P10/P50/P90, baseline v1 e v2, misura del
+      gestore di rete - sono altrettante Origin. Mettere quantile, versione o
+      autorita' qui invece che sull'Origin frammenterebbe l'identita' della
+      grandezza e renderebbe inesprimibile RF-11, dato che gli slot di misura
+      sono monovalore.
+    slots:
+      - id
+      - name
+      - tags
+    attributes:
+      uom:
+        range: Uom
+        required: true
+        annotations:
+          kind: field
+          title: Unità di Misura
+          is_uom: true
+      origins:
+        range: Origin
+        multivalued: true
+        annotations:
+          kind: field
+          title: Origini
+
+  Origin:
+    in_subset:
+      - graph_lane
+    class_uri: s4ener:TimeSeries
+    # Le specializzazioni di s4ener:TimeSeries: la serie di setpoint di una
+    # FlexInstruction e' un PowerPlan, una serie di prezzi un IncentiveTableTier.
+    narrow_mappings:
+      - s4ener:PowerPlan
+      - s4ener:IncentiveTableTier
+    exact_mappings:
+      - s4ener:TimeSeries
+    annotations:
+      subsection: "Time series"
+    description: |-
+      La SERIE. Origin e' la provenienza di una serie di valori per una Property,
+      e ne porta la chiave sul time-series DB esterno (`topic`): i campioni non
+      stanno in questo schema, ne' in nessuna delle due lane di persistenza.
+
+      I qualificatori di serie stanno qui e non su Property perche' qualificano
+      una serie, non una grandezza: la stessa `produced_active_power` puo' avere
+      contemporaneamente una previsione P10, una P50 e una P90 (RF-11), due
+      versioni di baseline (RF-14) e una misura propria accanto a quella del
+      gestore di rete, che prevale in riconciliazione (RF-39).
+
+      Due classificatori distinti, con precedenze diverse: `type` e' la
+      PROVENIENZA (misurato, previsto, pianificato, stimato, baseline) ed e'
+      obbligatorio; `usage` e' il RUOLO DI MERCATO della serie (baseline,
+      richiesto, nominato, erogato, set-point) e vale solo per le serie che
+      entrano nel ciclo di mercato. Le due dimensioni sono ortogonali: una
+      baseline dichiarata dal BSP e' (type: BASELINE, usage: BASELINE), una
+      previsione usata per nominare e' (type: FORECASTED, usage: NOMINATED). La
+      coerenza tra i due e' verificata da una regola SHACL, non dallo schema.
+
+      Identita' RF-14: una serie e' immutabile e ha un unico componente
+      produttore. `series_key` e' l'identita' esterna (chiave + versione) a cui
+      offerta, nomina, erogazione e consuntivazione di un medesimo impegno si
+      riferiscono; nella lane graph diventa `@id`, nella lane relazionale la
+      coppia (topic, version) e' una unique key. L'immutabilita' e' garantita dal
+      componente di scrittura: una nuova determinazione crea una nuova Origin con
+      `version` incrementata, non aggiorna quella esistente.
+    unique_keys:
+      series_identity:
+        unique_key_slots:
+          - series_key
+      topic_version:
+        unique_key_slots:
+          - topic
+          - version
+    slots:
+      - id
+      - name
+    attributes:
+      type:
+        range: OriginType
+        required: true
+        # s4ener:ValueSource distingue solo Measured / Calculated / Empirical: la
+        # provenienza (previsto, pianificato, stimato, baseline) e la risoluzione
+        # dei valori ACTUAL_* non hanno controparte.
+        related_mappings:
+          - s4ener:hasValueSource
+        annotations:
+          kind: field
+          title: Tipo di Origine
+      topic:
+        range: string
+        required: true
+        annotations:
+          kind: field
+          title: Argomento
+          is_topic: true
+          search_by: "term, hash"
+      series_key:
+        range: string
+        required: true
+        annotations:
+          kind: field
+          title: Chiave della Serie
+          is_unique: true
+          search_by: hash
+      property:
+        range: Property
+        required: true
+        annotations:
+          kind: field
+          title: Proprietà
+          has_inverse: origins
+      source:
+        range: string
+        annotations:
+          kind: field
+          title: Sorgente
+      # -- qualificatori di serie di scope flessibilita' ----------------------
+      usage:
+        range: SeriesUsage
+        exact_mappings:
+          - s4ener:hasUsage
+        annotations:
+          kind: field
+          title: Uso della Serie
+      quantile:
+        range: decimal
+        # In SAREF4ENER il quantile e' sul singolo DataPoint; qui qualifica la serie.
+        close_mappings:
+          - s4ener:hasQuantile
+        annotations:
+          kind: field
+          title: Quantile
+      version:
+        range: integer
+        annotations:
+          kind: field
+          title: Versione
+      producer:
+        range: string
+        # close: qui e' un nome di componente, in SAREF4ENER un foaf:Agent | saref:Device.
+        close_mappings:
+          - s4ener:producedBy
+        annotations:
+          kind: field
+          title: Prodotta Da
+          search_by: term
+      authority:
+        range: MeasurementAuthority
+        annotations:
+          kind: field
+          title: Autorita' della Misura
+      temporal_resolution:
+        range: IsoDuration
+        exact_mappings:
+          - s4ener:hasTemporalResolution
+        annotations:
+          kind: field
+          title: Risoluzione Temporale
+      baseline_method:
+        range: BaselineMethod
+        annotations:
+          kind: field
+          title: Metodo di Baseline
+        description: |-
+          Metodologia che ha prodotto la serie, per le serie con usage BASELINE
+          (RF-13): `producer` nomina un componente, non una metodologia, e in
+          consuntivazione la distinzione tra stima dichiarata e media storica
+          determina numeri e penali diverse.
+      received_at:
+        range: datetime
+        # related: hasCreationTime e' l'istante di produzione della serie, non di ingest.
+        related_mappings:
+          - s4ener:hasCreationTime
+        annotations:
+          kind: field
+          title: Ricevuto Il
+        description: |-
+          Istante di ricezione/ingest della serie, distinto dal tempo di
+          validita' all'origine (RD-04): porta sulla serie la stessa disciplina
+          bitemporale che RecordedFact da' ai record di abilitazione.
+      fit_for_settlement:
+        range: boolean
+        annotations:
+          kind: field
+          title: Idonea al Settlement
+        description: |-
+          Classificazione di qualita' della serie (RD-05): true se la misura e'
+          adatta al settlement (metering conforme), false se utilizzabile solo
+          per controllo dinamico.
+      valid_from:
+        range: datetime
+        # valid_from / valid_to sono l'appiattimento di hasEffectivePeriod -> time:Interval.
+        close_mappings:
+          - s4ener:hasEffectivePeriod
+        annotations:
+          kind: field
+          title: Valido Da
+      valid_to:
+        range: datetime
+        close_mappings:
+          - s4ener:hasEffectivePeriod
+        annotations:
+          kind: field
+          title: Valido Fino A
+
+  # ======================================================================
+  # 2. INTERFACCE
+  # ======================================================================
+
+  Asset:
+    in_subset:
+      - graph_lane
+    abstract: true
+    class_uri: saref:Device
+    # s4ener:Device (subclass di saref:Device) porta i metadati di targa:
+    # deviceCode, serialNumber, brandName, hasPowerSource, hasRole.
+    narrow_mappings:
+      - s4ener:Device
+    annotations:
+      kind: asset
+      title: Asset
+      icon: asset
+      section: "Interfaces"
+      subsection: "Relations"
+    # Interfaccia radice degli asset. Non ha slot di scope flessibilita': una
+    # risorsa e' flessibile implementando FlexInterface (FlexPv, FlexPod, ...),
+    # non puntando a un satellite. L'appartenenza a un aggregato e' portata da
+    # FlexInterface.aggregated_in, non da Asset.
+    slots:
+      - id
+      - name
+      - tags
+    attributes:
+      creation_date:
+        range: datetime
+        required: true
+        annotations:
+          kind: field
+          title: Data di Creazione
+      code:
+        range: string
+        close_mappings:
+          - s4ener:deviceCode
+        annotations:
+          kind: technical_data
+          title: Codice
+          uom: NONE
+          search_by: term
+      additional_measures:
+        range: Property
+        multivalued: true
+        annotations:
+          kind: field
+          title: Misure Aggiuntive
+          additional_measures: true
+      # -- gerarchia EMS (coppia scritta a mano, come nello schema EMS) ------
+      parent:
+        range: Asset
+        annotations:
+          kind: relation
+          name: hierarchy
+          title: Gerarchia
+          icon: hierarchy
+          direction: parent
+          has_inverse: child
+      child:
+        range: Asset
+        multivalued: true
+        annotations:
+          kind: relation
+          name: hierarchy
+          title: Gerarchia
+          icon: hierarchy
+          direction: child
+      version:
+        range: integer
+        annotations:
+          kind: field
+          title: Versione
+
+  # ---- Vettori energetici --------------------------------------------------
+
+  ElectricalAsset:
+    in_subset:
+      - graph_lane
+    # Vettore = saref:Commodity (s4ener:relatesToCommodity / s4ener:hasCommodity).
+    related_mappings:
+      - s4ener:Electricity
+    abstract: true
+    annotations:
+      kind: asset
+      title: Asset Elettrico
+      icon: electrical_asset
+      relation_name: electricity
+      relation_title: Elettricità
+      relation_icon: electricity
+      relation_parent: electrical_sources
+      relation_child: electrical_links
+    slots:
+      - id
+  ThermalAsset:
+    in_subset:
+      - graph_lane
+    related_mappings:
+      - s4ener:Heat
+    abstract: true
+    annotations:
+      kind: asset
+      title: Termico
+      icon: thermal
+      relation_name: thermal
+      relation_title: Termico
+      relation_icon: thermal
+      relation_parent: thermal_sources
+      relation_child: thermal_links
+    slots:
+      - id
+  CoolingAsset:
+    in_subset:
+      - graph_lane
+    abstract: true
+    annotations:
+      kind: asset
+      title: Frigorifero
+      icon: cooling
+      relation_name: cooling
+      relation_title: Frigorifero
+      relation_icon: cooling
+      relation_parent: cooling_sources
+      relation_child: cooling_links
+    slots:
+      - id
+  GasAsset:
+    in_subset:
+      - graph_lane
+    related_mappings:
+      - s4ener:Gas
+    abstract: true
+    annotations:
+      kind: asset
+      title: Gas Naturale
+      icon: natural_gas
+      relation_name: natural_gas
+      relation_title: Gas Naturale
+      relation_icon: natural_gas
+      relation_parent: natural_gas_sources
+      relation_child: natural_gas_links
+    slots:
+      - id
+  ISO50001Asset:
+    in_subset:
+      - graph_lane
+    abstract: true
+    annotations:
+      kind: asset
+      title: ISO 50001
+      icon: iso_50001
+      relation_name: iso_50001
+      relation_title: ISO 50001
+      relation_icon: iso_50001
+      relation_parent: iso_50001_sources
+      relation_child: iso_50001_links
+    slots:
+      - id
+
+  # ---- Interfacce di misura ------------------------------------------------
+
+  ElectricalBaseMeasures:
+    in_subset:
+      - graph_lane
+    abstract: true
+    annotations:
+      kind: asset
+      title: Misure Elettriche Base
+      icon: basic_electrical_measures
+      subsection: "Measures"
+    slots:
+      - id
+      - voltage
+      - current
+    attributes:
+      power_factor:
+        range: Property
+        annotations:
+          kind: measure
+          title: CosPhi
+          uom: NONE
+  ElectricalActiveMeasures:
+    in_subset:
+      - graph_lane
+    abstract: true
+    annotations:
+      kind: asset
+      title: Misure Elettriche Attive
+      icon: electrical_active_measures
+    slots:
+      - id
+      - active_energy
+      - active_power
+  ElectricalReactiveMeasures:
+    in_subset:
+      - graph_lane
+    abstract: true
+    annotations:
+      kind: asset
+      title: Misure Elettriche Reattive
+      icon: electrical_reactive_measures
+    slots:
+      - id
+    attributes:
+      reactive_energy:
+        range: Property
+        annotations:
+          kind: measure
+          title: Energia Reattiva
+          uom: KILOVAR_HOUR
+      reactive_power:
+        range: Property
+        annotations:
+          kind: measure
+          title: Potenza Reattiva
+          uom: KILOVAR
+  ImportedExportedElectricalActiveMeasures:
+    in_subset:
+      - graph_lane
+    abstract: true
+    annotations:
+      kind: asset
+      title: Misure Elettriche Attive Importate/Esportate
+      icon: electrical_active_measures
+    slots:
+      - id
+    attributes:
+      imported_active_energy:
+        range: Property
+        annotations:
+          kind: measure
+          title: Energia Attiva Prelevata
+          uom: KILOWATT_HOUR
+      exported_active_energy:
+        range: Property
+        annotations:
+          kind: measure
+          title: Energia Attiva Immessa
+          uom: KILOWATT_HOUR
+  AirMeasures:
+    in_subset:
+      - graph_lane
+    abstract: true
+    annotations:
+      kind: asset
+      title: Misure Aria
+      icon: air_measures
+    slots:
+      - id
+    attributes:
+      air_flow_rate:
+        range: Property
+        annotations:
+          kind: measure
+          title: Portata Aria
+          uom: CUBIC_METER_PER_HOUR
+      air_quantity:
+        range: Property
+        annotations:
+          kind: measure
+          title: Quantita Aria
+          uom: CUBIC_METER
+      air_temperature:
+        range: Property
+        annotations:
+          kind: measure
+          title: Temperatura Aria
+          uom: DEGREE_CELSIUS
+      air_speed:
+        range: Property
+        annotations:
+          kind: measure
+          title: Velocita Aria
+          uom: METERS_PER_SECOND
+      air_pressure:
+        range: Property
+        annotations:
+          kind: measure
+          title: Pressione Aria
+          uom: BAR
+  GasMeasures:
+    in_subset:
+      - graph_lane
+    abstract: true
+    annotations:
+      kind: asset
+      title: Misure Gas
+      icon: gas_measures
+    slots:
+      - id
+      - corrected_gas_volume
+    attributes:
+      gas_flow_rate:
+        range: Property
+        annotations:
+          kind: measure
+          title: Portata Gas
+          uom: CUBIC_METER_PER_HOUR
+      gas_volume:
+        range: Property
+        annotations:
+          kind: measure
+          title: Quantita Gas
+          uom: CUBIC_METER
+      corrected_gas_flow_rate:
+        range: Property
+        annotations:
+          kind: measure
+          title: Portata Corretta Gas
+          uom: STANDARD_CUBIC_METER_PER_HOUR
+  ThermalMeasures:
+    in_subset:
+      - graph_lane
+    abstract: true
+    annotations:
+      kind: asset
+      title: Misure Termiche
+      icon: thermal_measures
+    slots:
+      - id
+      - thermal_energy
+    attributes:
+      thermal_power:
+        range: Property
+        annotations:
+          kind: measure
+          title: Potenza Termica
+          uom: KILOWATT
+  ThermalTemperaturesMeasures:
+    in_subset:
+      - graph_lane
+    abstract: true
+    annotations:
+      kind: asset
+      title: Misure Temperature Termiche
+      icon: thermal_measures
+    slots:
+      - id
+    attributes:
+      thermal_flow_temperature:
+        range: Property
+        annotations:
+          kind: measure
+          title: Temperatura Mandata Termica
+          uom: DEGREE_CELSIUS
+      thermal_return_temperature:
+        range: Property
+        annotations:
+          kind: measure
+          title: Temperatura Ritorno Termica
+          uom: DEGREE_CELSIUS
+  CoolingMeasures:
+    in_subset:
+      - graph_lane
+    abstract: true
+    annotations:
+      kind: asset
+      title: Misure Frigorifere
+      icon: cooling_measures
+    slots:
+      - id
+      - cooling_energy
+    attributes:
+      cooling_power:
+        range: Property
+        annotations:
+          kind: measure
+          title: Potenza Frigorifera
+          uom: KILOWATT
+  CoolingTemperatureMeasures:
+    in_subset:
+      - graph_lane
+    abstract: true
+    annotations:
+      kind: asset
+      title: Misure Temperature Frigorifere
+      icon: cooling_temperature_measures
+    slots:
+      - id
+    attributes:
+      cooling_flow_temperature:
+        range: Property
+        annotations:
+          kind: measure
+          title: Temperatura Mandata Frigorifero
+          uom: DEGREE_CELSIUS
+      cooling_return_temperature:
+        range: Property
+        annotations:
+          kind: measure
+          title: Temperatura Ritorno Frigorifero
+          uom: DEGREE_CELSIUS
+  FlowReturnMeasures:
+    in_subset:
+      - graph_lane
+    abstract: true
+    annotations:
+      kind: asset
+      title: Misure Mandata/Ripresa
+      icon: flow_return_measures
+    slots:
+      - id
+    attributes:
+      flow_pressure:
+        range: Property
+        annotations:
+          kind: measure
+          title: Pressione Mandata Aria
+          uom: BAR
+      return_pressure:
+        range: Property
+        annotations:
+          kind: measure
+          title: Pressione Ripresa Aria
+          uom: BAR
+      flow_temperature:
+        range: Property
+        annotations:
+          kind: measure
+          title: Temperatura Mandata Aria
+          uom: DEGREE_CELSIUS
+      return_temperature:
+        range: Property
+        annotations:
+          kind: measure
+          title: Temperatura Ripresa Aria
+          uom: DEGREE_CELSIUS
+      flow_humidity:
+        range: Property
+        annotations:
+          kind: measure
+          title: Umidita Mandata Aria
+          uom: PERCENT
+      return_humidity:
+        range: Property
+        annotations:
+          kind: measure
+          title: Umidita Ripresa Aria
+          uom: PERCENT
+  SteamMeasures:
+    in_subset:
+      - graph_lane
+    abstract: true
+    annotations:
+      kind: asset
+      title: Misure Vapore
+      icon: steam_measures
+    slots:
+      - id
+    attributes:
+      steam_flow_rate:
+        range: Property
+        annotations:
+          kind: measure
+          title: Portata Vapore
+          uom: CUBIC_METER_PER_HOUR
+      steam_mass_flow_rate:
+        range: Property
+        annotations:
+          kind: measure
+          title: Portata Massa Vapore
+          uom: '[KILOGRAM_PER_HOUR, TON_PER_HOUR]'
+      steam_volume:
+        range: Property
+        annotations:
+          kind: measure
+          title: Quantita Vapore
+          uom: CUBIC_METER
+      steam_mass:
+        range: Property
+        annotations:
+          kind: measure
+          title: Quantita Massa Vapore
+          uom: '[KILOGRAM, TON]'
+  CO2:
+    in_subset:
+      - graph_lane
+    abstract: true
+    annotations:
+      kind: asset
+      title: CO2
+      icon: co2_eq_total
+    slots:
+      - id
+    attributes:
+      carbon_footprint:
+        range: Property
+        annotations:
+          kind: measure
+          title: Emissioni Equivalenti
+          uom: '[TON_CO2_EQ, KG_CO2_EQ]'
+      scope_1_emissions:
+        range: Property
+        annotations:
+          kind: measure
+          title: Emissioni Scope 1
+          uom: '[TON_CO2_EQ, KG_CO2_EQ]'
+      scope_2_emissions:
+        range: Property
+        annotations:
+          kind: measure
+          title: Emissioni Scope 2
+          uom: '[TON_CO2_EQ, KG_CO2_EQ]'
+      product_emissions:
+        range: Property
+        annotations:
+          kind: measure
+          title: Emissioni Per Prodotto
+          uom: '[TON_CO2_EQ_PER_TON, TON_CO2_EQ_PER_KG, TON_CO2_EQ_PER_LITER, KG_CO2_EQ_PER_KG, KG_CO2_EQ_PER_TON, KG_CO2_EQ_PER_LITER]'
+      area_emissions:
+        range: Property
+        annotations:
+          kind: measure
+          title: Emissioni Per Superficie
+          uom: '[TON_CO2_EQ_PER_SQUARE_METER, KG_CO2_EQ_PER_SQUARE_METER]'
+  TotalEnergyMeasures:
+    in_subset:
+      - graph_lane
+    abstract: true
+    annotations:
+      kind: asset
+      title: Misure Energia Totale
+      icon: total_energy_measures
+    slots:
+      - id
+    attributes:
+      total_energy:
+        range: Property
+        annotations:
+          kind: measure
+          title: Energia Totale
+          uom: TEP
+      total_energy_per_product:
+        range: Property
+        annotations:
+          kind: measure
+          title: Energia Totale per Prodotto
+          uom: '[TEP_PER_TON, TEP_PER_KG, TEP_PER_LITER]'
+      total_energy_per_area:
+        range: Property
+        annotations:
+          kind: measure
+          title: Energia Totale per Superficie
+          uom: TEP_PER_SQUARE_METER
+
+  # ---- Interfacce di scope flessibilita' -----------------------------------
+
+  EffectivePeriod:
+    in_subset:
+      - market_lane
+    close_mappings:
+      - time:Interval
+    abstract: true
+    annotations:
+      kind: asset
+      title: Periodo di Validita'
+      icon: period
+      subsection: "Time"
+    # Corrisponde a s4ener:hasEffectivePeriod -> time:Interval
+    # (time:hasBeginning / time:hasEnd). Qui e' appiattito in due datetime;
+    # la ricostruzione del nodo time:Interval avviene nel lift SHACL.
+    slots:
+      - id
+    attributes:
+      effective_period_start:
+        range: datetime
+        related_mappings:
+          - s4ener:hasEffectivePeriod
+        annotations:
+          kind: field
+          title: Inizio Periodo di Validita'
+      effective_period_end:
+        range: datetime
+        related_mappings:
+          - s4ener:hasEffectivePeriod
+        annotations:
+          kind: field
+          title: Fine Periodo di Validita'
+
+  RecordedFact:
+    in_subset:
+      - market_lane
+    abstract: true
+    annotations:
+      kind: asset
+      title: Fatto Registrato
+      icon: period
+      subsection: "Time"
+    description: |-
+      Mixin bitemporale per i record in sola aggiunta della corsia di
+      abilitazione. Due assi temporali distinti: il tempo di *validita'*
+      (valid_from / valid_to, quando il fatto vale nel mondo) e il tempo di
+      *registrazione* (recorded_at, quando il sistema ne e' venuto a
+      conoscenza). Serve RF-46: le determinazioni e i dati su cui si fondano
+      devono essere ricostruibili.
+
+      Ricostruzione dello stato a una data di validita' T_valid conosciuta a
+      T_known:
+
+          argmax(recorded_at) sui record
+          where soggetto   = X
+            and recorded_at <= T_known
+            and valid_from  <= T_valid
+            and (valid_to is null or T_valid < valid_to)
+
+      Una correzione NON aggiorna il record: ne aggiunge uno nuovo con
+      recorded_at successivo e `supersedes` che punta a quello sostituito.
+      L'append-only e' garantito dal componente di scrittura: non lo impone ne'
+      LinkML, ne' SHACL, ne' lo schema del DB.
+
+      NB: non si riusa EffectivePeriod per il tempo di validita'. I suoi slot
+      `effective_period_start/_end` sono riscritti dal lift CoC in
+      `s4ener:hasEffectivePeriod -> time:Interval`, che asserirebbe semantica di
+      offerta di mercato su un record amministrativo.
+    slots:
+      - id
+    attributes:
+      valid_from:
+        range: datetime
+        required: true
+        annotations:
+          kind: field
+          title: Valido Da
+      valid_to:
+        range: datetime
+        annotations:
+          kind: field
+          title: Valido Fino A
+      recorded_at:
+        range: datetime
+        required: true
+        # hasCreationTime e' "the time the data point was created, not necessarily the
+        # time for which it is valid": la stessa distinzione fra recorded_at e valid_from.
+        # valid_from / valid_to NON sono mappati su hasEffectivePeriod: vedi description.
+        related_mappings:
+          - s4ener:hasCreationTime
+        annotations:
+          kind: field
+          title: Registrato Il
+      recorded_by:
+        range: string
+        annotations:
+          kind: field
+          title: Registrato Da
+          search_by: term
+      supersedes:
+        range: RecordedFact
+        annotations:
+          kind: relation
+          name: supersession
+          title: Sostituisce
+          icon: derivation
+          direction: parent
+
+  MarketWindow:
+    in_subset:
+      - market_lane
+    abstract: true
+    annotations:
+      kind: asset
+      title: Finestra di Mercato
+      icon: service_window
+      subsection: "Time"
+    slots:
+      - id
+    attributes:
+      window_start:
+        range: datetime
+        related_mappings:
+          - s4ener:hasStartTime
+        annotations:
+          kind: field
+          title: Inizio Finestra di Servizio
+      window_end:
+        range: datetime
+        related_mappings:
+          - s4ener:hasEndTime
+        annotations:
+          kind: field
+          title: Fine Finestra di Servizio
+
+  Priced:
+    in_subset:
+      - market_lane
+    # Un prezzo in EUR/kWh e' un s4ener:Incentive di tipo s4ener:AbsoluteCost;
+    # l'unita' e' s4ener:EuroPerKilowattHour (vedi Uom).
+    related_mappings:
+      - s4ener:Incentive
+      - s4ener:AbsoluteCost
+    abstract: true
+    annotations:
+      kind: asset
+      title: Prezzato
+      icon: price
+      subsection: "Pricing"
+    slots:
+      - id
+    attributes:
+      availability_price_eur:
+        range: decimal
+        close_mappings:
+          - saref:hasPrice
+        annotations:
+          kind: measure
+          title: Prezzo di Disponibilita'
+          uom: EURO_PER_KILOWATT_HOUR
+      utilisation_price_eur:
+        range: decimal
+        close_mappings:
+          - saref:hasPrice
+        annotations:
+          kind: measure
+          title: Prezzo di Utilizzo
+          uom: EURO_PER_KILOWATT_HOUR
+
+  # ---- Grouping abstractions (super-interfaces) ----------------------------
+  # These bundle recurring groups of interfaces. They are NOT emitted as GraphQL
+  # themselves; the generator flattens their mixins into the implements clause of
+  # every class that uses them (see graphqlgen.py _expand_mixins / _is_grouping).
+
+  MultiEnergyAsset:
+    in_subset:
+      - graph_lane
+    abstract: true
+    mixins:
+      - Asset
+      - ElectricalAsset
+      - ThermalAsset
+      - CoolingAsset
+      - ISO50001Asset
+  HeatPumpBase:
+    in_subset:
+      - graph_lane
+    abstract: true
+    mixins:
+      - MultiEnergyAsset
+      - ElectricalActiveMeasures
+      - ThermalMeasures
+      - ThermalTemperaturesMeasures
+      - CoolingMeasures
+      - CoolingTemperatureMeasures
+  AHUBase:
+    in_subset:
+      - graph_lane
+    abstract: true
+    mixins:
+      - MultiEnergyAsset
+      - FlowReturnMeasures
+      - ElectricalActiveMeasures
+      - ThermalMeasures
+      - CoolingMeasures
+
+  # ======================================================================
+  # 3. ASSET DI TOPOLOGIA E CONTESTO
+  #
+  # Asset che portano solo topologia o contesto: non implementano FlexInterface
+  # e non partecipano al mercato. Le tecnologie che possono erogare flessibilita'
+  # (PV, POD, pompa di calore, utenza, accumulo, ricarica) non stanno qui: sono
+  # dichiarate una volta sola come FlexPv, FlexPod, FlexHeatPump, FlexLoad,
+  # FlexBess, FlexEvcs nella sezione Flexibility.
+  # ======================================================================
+
+  Site:
+    in_subset:
+      - graph_lane
+    annotations:
+      kind: asset
+      title: Sito
+      icon: mv_substation
+      section: "Assets"
+    mixins:
+      - Asset
+      - ElectricalAsset
+      - GasAsset
+      - ThermalAsset
+      - CoolingAsset
+      - ISO50001Asset
+      - CO2
+      - TotalEnergyMeasures
+      - ImportedExportedElectricalActiveMeasures
+    slots:
+      - id
+      - thermal_energy
+      - cooling_energy
+      - corrected_gas_volume
+      - product_quantity
+      - external_temperature
+      - ambient_humidity
+      - external_humidity
+      - area
+    attributes:
+      ambient_co2:
+        range: Property
+        annotations:
+          kind: measure
+          title: CO2 Ambientale
+          uom: PARTS_PER_MILLION
+      address:
+        range: string
+        annotations:
+          kind: technical_data
+          title: Indirizzo
+          uom: NONE
+      sector:
+        range: string
+        annotations:
+          kind: technical_data
+          title: Settore
+          uom: NONE
+      construction_year:
+        range: integer
+        annotations:
+          kind: technical_data
+          title: Anno Costruzione
+          uom: NONE
+
+  PDR:
+    in_subset:
+      - graph_lane
+    annotations:
+      kind: asset
+      title: PDR
+      icon: mv_substation
+    mixins:
+      - Asset
+      - GasAsset
+      - GasMeasures
+    slots:
+      - id
+      - serial_number
+      - served_area
+      - customer_type
+      - provider
+    attributes:
+      temperature:
+        range: Property
+        annotations:
+          kind: measure
+          title: Temperatura
+          uom: DEGREE_CELSIUS
+      pressure:
+        range: Property
+        annotations:
+          kind: measure
+          title: Pressione
+          uom: BAR
+      gas_cost:
+        range: Property
+        annotations:
+          kind: measure
+          title: Costo Gas
+          uom: EURO
+      gas_purchase_price:
+        range: Property
+        annotations:
+          kind: measure
+          title: Prezzo Acquisto Gas
+          uom: EURO_PER_STANDARD_CUBIC_METER_HOUR
+      virtual_trading_point:
+        range: Property
+        annotations:
+          kind: measure
+          title: Punto Scambio Virtuale(PSV)
+          uom: EURO_PER_KILOWATT_HOUR
+      contractual_flow_rate:
+        range: integer
+        annotations:
+          kind: technical_data
+          title: Portata contrattuale
+          uom: STANDARD_CUBIC_METER_PER_HOUR
+      meter_classification:
+        range: string
+        annotations:
+          kind: technical_data
+          title: Classificazione contatore
+          uom: NONE
+
+  HeatPlant:
+    in_subset:
+      - graph_lane
+    annotations:
+      kind: asset
+      title: Centrale Termica
+      icon: thermal_generation
+    mixins:
+      - Asset
+      - ElectricalAsset
+      - GasAsset
+      - ThermalAsset
+      - ISO50001Asset
+      - GasMeasures
+      - ThermalMeasures
+      - SteamMeasures
+      - ThermalTemperaturesMeasures
+    slots:
+      - id
+
+  SteamBoiler:
+    in_subset:
+      - graph_lane
+    annotations:
+      kind: asset
+      title: Caldaia Vapore
+      icon: thermal_generation
+    mixins:
+      - Asset
+      - ElectricalAsset
+      - GasAsset
+      - ThermalAsset
+      - ISO50001Asset
+      - GasMeasures
+      - SteamMeasures
+    class_uri: s4bldg:Boiler
+    slots:
+      - id
+    attributes:
+      steam_pressure:
+        range: Property
+        annotations:
+          kind: measure
+          title: Pressione Vapore
+          uom: BAR
+      steam_energy:
+        range: Property
+        annotations:
+          kind: measure
+          title: Energia Vapore
+          uom: KILOWATT_HOUR
+      steam_power:
+        range: Property
+        annotations:
+          kind: measure
+          title: Potenza Vapore
+          uom: KILOWATT
+      steam_enthalpy:
+        range: Property
+        annotations:
+          kind: measure
+          title: Entalpia Vapore
+          uom: KILOWATT_HOUR_PER_KILOGRAM
+      steam_flow_temperature:
+        range: Property
+        annotations:
+          kind: measure
+          title: Temperatura Mandata Vapore
+          uom: DEGREE_CELSIUS
+      steam_return_temperature:
+        range: Property
+        annotations:
+          kind: measure
+          title: Temperatura Ritorno Vapore
+          uom: DEGREE_CELSIUS
+      nominal_thermal_power:
+        range: integer
+        annotations:
+          kind: technical_data
+          title: Potenza termica nominale
+          uom: KILOWATT
+      operating_pressure:
+        range: float
+        annotations:
+          kind: technical_data
+          title: Pressione di esercizio
+          uom: BAR
+      operating_temperature:
+        range: string
+        annotations:
+          kind: technical_data
+          title: Temperatura di esercizio
+          uom: DEGREE_CELSIUS
+  MultipurposePump:
+    in_subset:
+      - graph_lane
+    annotations:
+      kind: asset
+      title: Pompa di Calore Polivalente
+      icon: header
+    mixins:
+      - HeatPumpBase
+    slots:
+      - id
+      - cop
+      - status
+      - nominal_power
+      - nominal_cop
+    attributes:
+      nominal_eer:
+        range: float
+        annotations:
+          kind: technical_data
+          title: Indice Efficienza Energetica(EER) nominale
+          uom: NONE
+
+  AHUPlant:
+    in_subset:
+      - graph_lane
+    annotations:
+      kind: asset
+      title: Centrale UTA
+      icon: header
+    mixins:
+      - AHUBase
+    slots:
+      - id
+      - external_temperature
+      - external_humidity
+    attributes:
+      nominal_power:
+        range: integer
+        annotations:
+          kind: technical_data
+          title: Potenza Nominale
+          uom: KILOWATT
+  AHU:
+    in_subset:
+      - graph_lane
+    annotations:
+      kind: asset
+      title: UTA
+      icon: header
+    mixins:
+      - AHUBase
+    slots:
+      - id
+      - external_temperature
+      - external_humidity
+    attributes:
+      heating_coil_opening:
+        range: Property
+        annotations:
+          kind: measure
+          title: Apertura Batteria Caldo
+          uom: PERCENT
+      cooling_coil_opening:
+        range: Property
+        annotations:
+          kind: measure
+          title: Apertura Batteria Freddo
+          uom: PERCENT
+      preheating_coil_opening:
+        range: Property
+        annotations:
+          kind: measure
+          title: Apertura Batteria Preriscaldo
+          uom: PERCENT
+      humidifier_opening:
+        range: Property
+        annotations:
+          kind: measure
+          title: Apertura Umidificatore
+          uom: PERCENT
+      nominal_power:
+        range: integer
+        annotations:
+          kind: technical_data
+          title: Potenza Nominale
+          uom: KILOWATT
+      type:
+        range: string
+        annotations:
+          kind: technical_data
+          title: Tipologia
+          uom: NONE
+  CompressedAirPlant:
+    in_subset:
+      - graph_lane
+    annotations:
+      kind: asset
+      title: Centrale Aria Compressa
+      icon: mv_substation
+    mixins:
+      - Asset
+      - ElectricalAsset
+      - ISO50001Asset
+      - ElectricalActiveMeasures
+      - AirMeasures
+    slots:
+      - id
+      - operating_pressure
+  Compressor:
+    in_subset:
+      - graph_lane
+    annotations:
+      kind: asset
+      title: Compressore
+      icon: header
+    mixins:
+      - Asset
+      - ElectricalAsset
+      - ISO50001Asset
+      - ElectricalBaseMeasures
+      - ElectricalActiveMeasures
+      - ElectricalReactiveMeasures
+      - AirMeasures
+    slots:
+      - id
+      - operating_pressure
+    attributes:
+      apparent_energy:
+        range: Property
+        annotations:
+          kind: measure
+          title: Energia Apparente
+          uom: KILOVOLT_AMPERE_HOUR
+      apparent_power:
+        range: Property
+        annotations:
+          kind: measure
+          title: Potenza Apparente
+          uom: KILOVOLT_AMPERE
+      nominal_power:
+        range: integer
+        annotations:
+          kind: technical_data
+          title: Potenza Nominale
+          uom: KILOWATT
+  Transformer:
+    in_subset:
+      - graph_lane
+    annotations:
+      kind: asset
+      title: Trasformatore
+      icon: header
+    mixins:
+      - Asset
+      - ElectricalAsset
+      - ISO50001Asset
+      - ElectricalBaseMeasures
+      - ImportedExportedElectricalActiveMeasures
+    slots:
+      - id
+      - active_power
+      - ambient_temperature
+      - nominal_power
+    attributes:
+      reactive_power:
+        range: Property
+        annotations:
+          kind: measure
+          title: Potenza Reattiva
+          uom: KILOVOLT_AMPERE
+      active_energy_losses:
+        range: Property
+        annotations:
+          kind: measure
+          title: Energia Attiva Perdite
+          uom: KILOWATT_HOUR
+      oil_temperature:
+        range: Property
+        annotations:
+          kind: measure
+          title: Temperatura Olio
+          uom: DEGREE_CELSIUS
+  Zone:
+    in_subset:
+      - graph_lane
+    annotations:
+      kind: asset
+      title: Zona
+      icon: zone
+    mixins:
+      - MultiEnergyAsset
+      - CO2
+      - TotalEnergyMeasures
+    slots:
+      - id
+      - active_energy
+      - thermal_energy
+      - cooling_energy
+      - product_quantity
+      - ambient_humidity
+      - ambient_temperature
+      - area
+    attributes:
+      ambient_co2:
+        range: Property
+        annotations:
+          kind: measure
+          title: CO2 Ambiente
+          uom: PARTS_PER_MILLION
+      usage_destination:
+        range: string
+        annotations:
+          kind: technical_data
+          title: Destinazione d’uso
+          uom: NONE
+  Machinery:
+    in_subset:
+      - graph_lane
+    annotations:
+      kind: asset
+      title: Macchinario
+      icon: header
+    mixins:
+      - MultiEnergyAsset
+      - ElectricalBaseMeasures
+      - CO2
+      - TotalEnergyMeasures
+      - ElectricalActiveMeasures
+    slots:
+      - id
+      - thermal_energy
+      - cooling_energy
+      - product_quantity
+      - nominal_power
+  FunctionalDestination:
+    in_subset:
+      - graph_lane
+    annotations:
+      kind: asset
+      title: Destinazione Funzionale
+      icon: header
+    mixins:
+      - Asset
+      - ISO50001Asset
+      - CO2
+      - TotalEnergyMeasures
+    slots:
+      - id
+      - active_energy
+      - thermal_energy
+      - cooling_energy
+      - product_quantity
+      - area
+    attributes:
+      quantity:
+        range: Property
+        annotations:
+          kind: measure
+          title: Quantita Corretta
+          uom: STANDARD_CUBIC_METER
+  ElectricalSubstation:
+    in_subset:
+      - graph_lane
+    annotations:
+      kind: asset
+      title: Cabina Elettrica
+      icon: header
+    mixins:
+      - Asset
+      - ElectricalAsset
+      - ImportedExportedElectricalActiveMeasures
+    slots:
+      - id
+      - produced_active_energy
+      - ambient_temperature
+
+  GridPerimeter:
+    in_subset:
+      - graph_lane
+    class_uri: flex:GridPerimeter
+    mixins:
+      - Asset
+    annotations:
+      kind: asset
+      title: Perimetro di Rete
+      icon: header
+    description: |-
+      Perimetro di rete pubblicato dal DSO: la porzione di rete (cabina
+      primaria, cabina secondaria, feeder, zona) entro cui un prodotto di
+      flessibilita' si applica (RF-08) e le risorse devono ricadere per essere
+      eleggibili alla sessione (RF-09). E' anche il soggetto della previsione
+      della domanda di flessibilita' (RF-12): la domanda attesa non e' una
+      grandezza di nessun asset, e' una grandezza del perimetro. Riferito da
+      FlexCompetition.perimeter e da FlexEnrollment.perimeter, che tipizzano il
+      testo libero `grid_connection_point`.
+    slots:
+      - id
+      - external_id
+    attributes:
+      perimeter_type:
+        range: GridPerimeterType
+        required: true
+        annotations:
+          kind: field
+          title: Livello Topologico
+      dso_name:
+        range: string
+        annotations:
+          kind: field
+          title: DSO
+          search_by: term
+      flexibility_demand:
+        range: Property
+        annotations:
+          kind: measure
+          title: Domanda di Flessibilita' Attesa
+          uom: KILOWATT
+      parent_perimeter:
+        range: GridPerimeter
+        annotations:
+          kind: relation
+          name: perimeter_hierarchy
+          title: Perimetro Contenitore
+          icon: hierarchy
+          direction: parent
+      substation:
+        range: ElectricalSubstation
+        annotations:
+          kind: relation
+          name: perimeter_substation
+          title: Cabina Elettrica
+          icon: header
+          direction: parent
+
+  # ======================================================================
+  # 4. AGGREGAZIONE
+  #
+  # Aggregate e' un Asset (scelta confermata: Aggregate is_a Asset, cioe'
+  # l'inverso della formulazione "superclasse di Asset"). Solo gli aggregati
+  # aggregano; poiche' gli aggregati concreti implementano FlexInterface, si
+  # annidano ricorsivamente - una UVA di UVA, o un FlexPvAggregate derivato da
+  # una FlexUva e a sua volta aggregato altrove.
+  # `aggregates` ha range FlexInterface: la composizione di un'unita' e'
+  # l'insieme delle risorse di flessibilita' afferenti. Una FlexUva puo' quindi
+  # aggregare FlexPod, FlexPv, FlexHeatPump, FlexLoad, FlexBess, FlexEvcs e altri
+  # aggregati. La composizione autoritativa e datata sta in AggregateMembership;
+  # questo slot ne e' la proiezione corrente.
+  # ======================================================================
+
+  Aggregate:
+    in_subset:
+      - graph_lane
+    abstract: true
+    is_a: Asset
+    class_uri: flex:Aggregate
+    annotations:
+      kind: asset
+      title: Aggregato / UVA
+      icon: aggregation
+      section: "Aggregation"
+    slots:
+      - id
+    attributes:
+      aggregate_type:
+        range: AggregateType
+        required: true
+        annotations:
+          kind: field
+          title: Tipo di Aggregato
+      grid_connection_point:
+        range: string
+        annotations:
+          kind: technical_data
+          title: Punto di Connessione alla Rete
+          uom: NONE
+          search_by: term
+      # -- provenienza degli aggregati derivati -----------------------------
+      # Compilati dallo strumento che naviga la gerarchia esistente e ricava
+      # un aggregato tipizzato (PV, EV, BESS...) da uno generico (UVA).
+      derivation_rule:
+        range: string
+        annotations:
+          kind: field
+          title: Regola di Derivazione
+      derived_from:
+        range: Aggregate
+        annotations:
+          kind: relation
+          name: derivation
+          title: Derivato Da
+          icon: derivation
+          direction: parent
+          has_inverse: derived_aggregates
+      derived_aggregates:
+        range: Aggregate
+        multivalued: true
+        annotations:
+          kind: relation
+          name: derivation
+          title: Aggregati Derivati
+          icon: derivation
+          direction: child
+      # -- aggregazione -----------------------------------------------------
+      # La composizione di un'unita' e' l'insieme delle risorse di
+      # flessibilita' afferenti, non di qualunque asset: il range e' quindi
+      # FlexInterface. Proiezione corrente, non autoritativa: la composizione
+      # datata e ricostruibile sta in AggregateMembership (RF-03, RF-06, RF-46).
+      aggregates:
+        range: FlexInterface
+        multivalued: true
+        annotations:
+          kind: relation
+          name: aggregation
+          title: Risorse Aggregate
+          icon: aggregation
+          direction: child
+          has_inverse: aggregated_in
+      # -- composizione autoritativa e datata (inversi) ----------------------
+      member_records:
+        range: AggregateMembership
+        multivalued: true
+        annotations:
+          kind: relation
+          name: aggregate_memberships
+          title: Appartenenze dei Membri
+          icon: aggregation
+          direction: child
+          has_inverse: aggregate
+      included_units:
+        range: AggregateInclusion
+        multivalued: true
+        annotations:
+          kind: relation
+          name: unit_inclusion
+          title: Unita' Incluse
+          icon: aggregation
+          direction: child
+          has_inverse: container
+
+  # NB gli aggregati implementano FlexInterface direttamente e portano il nome
+  # Flex*: un'unita' di aggregazione esiste per fare flessibilita', quindi non
+  # esiste una controparte non-flex da cui distinguerla e una coppia
+  # UVA/FlexUva sarebbe pura duplicazione. I `class_uri` restano invariati
+  # (flex:UVA, flex:PVAggregate, ...) perche' l'RDF e le regole SHACL che li
+  # citano continuino a risolvere.
+
+  FlexUva:
+    in_subset:
+      - graph_lane
+    class_uri: flex:UVA
+    mixins:
+      - Asset
+      - Aggregate
+      - FlexInterface
+    annotations:
+      kind: asset
+      title: UVA (Unita' Virtuale Abilitata)
+      icon: uva
+    # Aggregato generico: aggrega n risorse e non ha una tecnologia dominante.
+    # E' il punto di partenza da cui si derivano gli aggregati tipizzati.
+    slots:
+      - id
+    # aggregate_type e' fissato a UVA: il pin di valore e' un vincolo
+    # sh:hasValue in flexibility_coc.shacl.ttl (LinkML ammette equals_string
+    # solo su range string, non su un enum).
+
+  # ---- Aggregati tipizzati -------------------------------------------------
+  # Esistono solo come derivazione di un altro aggregato, quindi `derived_from`
+  # e' obbligatorio. NB: i mixin sono elencati per esteso (Asset, Aggregate,
+  # FlexInterface) e non raccolti in un grouping bundle astratto: LinkML non
+  # propaga i mixin di un mixin, quindi un bundle intermedio farebbe perdere gli
+  # slot di Asset alle classi concrete (linkml-convert: unexpected keyword
+  # argument 'code').
+
+  FlexPvAggregate:
+    in_subset:
+      - graph_lane
+    class_uri: flex:PVAggregate
+    mixins:
+      - Asset
+      - Aggregate
+      - FlexInterface
+    annotations:
+      kind: asset
+      title: Aggregato Fotovoltaico
+      icon: photovoltaic
+    slots:
+      - id
+    # aggregate_type fissato a PV via sh:hasValue in flexibility_coc.shacl.ttl.
+    slot_usage:
+      derived_from:
+        required: true
+
+  FlexEvAggregate:
+    in_subset:
+      - graph_lane
+    class_uri: flex:EVAggregate
+    mixins:
+      - Asset
+      - Aggregate
+      - FlexInterface
+    annotations:
+      kind: asset
+      title: Aggregato Veicoli Elettrici
+      icon: ev
+    slots:
+      - id
+    # aggregate_type fissato a EV via sh:hasValue in flexibility_coc.shacl.ttl.
+    slot_usage:
+      derived_from:
+        required: true
+
+  FlexBessAggregate:
+    in_subset:
+      - graph_lane
+    class_uri: flex:BESSAggregate
+    mixins:
+      - Asset
+      - Aggregate
+      - FlexInterface
+    annotations:
+      kind: asset
+      title: Aggregato Storage (BESS)
+      icon: bess
+    slots:
+      - id
+    # aggregate_type fissato a BESS via sh:hasValue in flexibility_coc.shacl.ttl.
+    slot_usage:
+      derived_from:
+        required: true
+
+  # ======================================================================
+  # 5. FLESSIBILITA'
+  # ======================================================================
+
+  FlexInterface:
+    in_subset:
+      - graph_lane
+    # SAREF4ENER non ha una "risorsa flessibile": la flessibilita' di un
+    # s4ener:Device e' descritta dai suoi s4ener:FlexibilityProfile (PowerProfile,
+    # PowerEnvelopeProfile, PowerLimitProfile, ...) e il verso da s4ener:Role.
+    related_mappings:
+      - s4ener:FlexibilityProfile
+      - s4ener:Role
+    abstract: true
+    annotations:
+      kind: asset
+      title: Interfaccia di Flessibilita'
+      icon: flex_interface
+      section: "Flexibility"
+    # "implements flex interface" del diagramma. E' l'interfaccia che un asset
+    # implementa per essere una risorsa di flessibilita': non un satellite a cui
+    # l'asset punta, ma una sfaccettatura dell'asset stesso. La implementano i
+    # tipi Flex* (FlexPv, FlexPod, FlexHeatPump, FlexLoad, FlexBess, FlexEvcs) e
+    # gli aggregati (FlexUva e i tipizzati derivati). Non esiste un ripiego
+    # generico: abilitare una nuova tecnologia significa aggiungere una classe
+    # Flex* che implementa questa interfaccia.
+    #
+    # E' anche il punto d'ingresso polimorfico dell'intera lane di mercato:
+    # FlexBallot.flex_assets, FlexBid.resource, BidAward.resource,
+    # FlexOffer.produced_by e Aggregate.aggregates hanno tutti questo range,
+    # cosi' che il percorso ballot -> unita' -> risorsa -> misura sia di tre
+    # salti e non richieda inline fragment. FlexRequest NON ha uno slot verso
+    # la risorsa: l'ordine di fornitura pende dall'esito d'asta (BidAward) e
+    # raggiunge l'unita' tramite BidAward.resource.
+    #
+    # Le misure hanno range Property (reificazione EMS): la distinzione
+    # stimato-vs-effettivo e' portata da Origin/FlexOrigin.usage e .type
+    # (ESTIMATED / ACTUAL / BASELINE), non duplicando lo slot. Restano comunque
+    # coppie distinte perche' il diagramma le vuole esplicite a livello di
+    # interfaccia.
+    slots:
+      - id
+      - external_id
+    attributes:
+      baseline_power:
+        range: Property
+        related_mappings:
+          - s4ener:Power
+          - s4ener:BaseLine
+        annotations:
+          kind: measure
+          title: Potenza di Baseline
+          uom: KILOWATT
+      estimated_upflex:
+        range: Property
+        related_mappings:
+          - s4ener:Power
+          - s4ener:Upflex
+        annotations:
+          kind: measure
+          title: Flessibilita' in Salita Stimata
+          uom: KILOWATT
+      actual_upflex:
+        range: Property
+        related_mappings:
+          - s4ener:Power
+          - s4ener:Upflex
+        annotations:
+          kind: measure
+          title: Flessibilita' in Salita Effettiva
+          uom: KILOWATT
+      estimated_downflex:
+        range: Property
+        related_mappings:
+          - s4ener:Power
+          - s4ener:Downflex
+        annotations:
+          kind: measure
+          title: Flessibilita' in Discesa Stimata
+          uom: KILOWATT
+      actual_downflex:
+        range: Property
+        related_mappings:
+          - s4ener:Power
+          - s4ener:Downflex
+        annotations:
+          kind: measure
+          title: Flessibilita' in Discesa Effettiva
+          uom: KILOWATT
+      estimated_flex_energy:
+        range: Property
+        related_mappings:
+          - s4ener:Energy
+        annotations:
+          kind: measure
+          title: Energia Flessibile Stimata
+          uom: KILOWATT_HOUR
+      delivered_flex_energy:
+        range: Property
+        related_mappings:
+          - s4ener:Energy
+        annotations:
+          kind: measure
+          title: Energia Flessibile Erogata
+          uom: KILOWATT_HOUR
+      realized_active_power:
+        range: Property
+        related_mappings:
+          - s4ener:Power
+          - s4ener:Measured
+        annotations:
+          kind: measure
+          title: Potenza Attiva Realizzata
+          uom: KILOWATT
+      # -- stato di flessibilita' -------------------------------------------
+      need_direction:
+        range: NeedDirection
+        # EXPORT ~ s4ener:EnergyProducer, IMPORT ~ s4ener:EnergyConsumer (vedi NeedDirection).
+        related_mappings:
+          - s4ener:hasRoleType
+        annotations:
+          kind: field
+          title: Direzione del Bisogno
+      qualification_status:
+        range: QualificationStatus
+        annotations:
+          kind: field
+          title: Stato di Qualifica
+      # -- inviluppo tecnico -------------------------------------------------
+      # L'inviluppo di modulazione e' distinto per tipo di potenza e direzione,
+      # quindi e' una collezione e non un gruppo di campi piatti: una risorsa
+      # puo' avere inviluppi diversi su attivo e reattivo, o rampe asimmetriche
+      # tra salita e discesa.
+      capabilities:
+        range: ModulationCapability
+        multivalued: true
+        inlined_as_list: true
+        annotations:
+          kind: relation
+          name: resource_capabilities
+          title: Capacita' di Modulazione
+          icon: flex_interface
+          direction: child
+          has_inverse: resource
+      # -- appartenenza ad aggregati (inverso di Aggregate.aggregates) -------
+      aggregated_in:
+        range: Aggregate
+        multivalued: true
+        annotations:
+          kind: relation
+          name: aggregation
+          title: Aggregato In
+          icon: aggregation
+          direction: parent
+      # -- abilitazione (inversi; stato autoritativo e datato) ---------------
+      enrollments:
+        range: FlexEnrollment
+        multivalued: true
+        annotations:
+          kind: relation
+          name: resource_enrollments
+          title: Abilitazioni
+          icon: flex_interface
+          direction: child
+          has_inverse: resource
+      consents:
+        range: EndUserConsent
+        multivalued: true
+        annotations:
+          kind: relation
+          name: resource_consents
+          title: Adesioni dell'Utente Finale
+          icon: flex_interface
+          direction: child
+          has_inverse: resource
+      memberships:
+        range: AggregateMembership
+        multivalued: true
+        annotations:
+          kind: relation
+          name: resource_memberships
+          title: Appartenenze
+          icon: aggregation
+          direction: child
+          has_inverse: resource
+      # -- relazioni di mercato / dispatch (inversi) ------------------------
+      ballots:
+        range: FlexBallot
+        multivalued: true
+        annotations:
+          kind: relation
+          name: ballot_assets
+          title: Ballot
+          icon: ballot
+          direction: parent
+          has_inverse: flex_assets
+      offers:
+        range: FlexOffer
+        multivalued: true
+        annotations:
+          kind: relation
+          name: asset_offers
+          title: Offerte di Flessibilita'
+          icon: flex_offer
+          direction: child
+          has_inverse: produced_by
+      nominations:
+        range: FlexNomination
+        multivalued: true
+        annotations:
+          kind: relation
+          name: resource_nominations
+          title: Nomine di Disponibilita'
+          icon: flex_request
+          direction: child
+          has_inverse: resource
+      metering_records:
+        range: MeteringInfrastructure
+        multivalued: true
+        annotations:
+          kind: relation
+          name: resource_metering
+          title: Infrastrutture di Misura
+          icon: flex_interface
+          direction: child
+          has_inverse: resource
+      identity_bindings:
+        range: ExternalIdentifier
+        multivalued: true
+        annotations:
+          kind: relation
+          name: resource_identity_bindings
+          title: Corrispondenze Esterne
+          icon: flex_interface
+          direction: child
+          has_inverse: resource
+
+  # ---- Inviluppo di modulazione --------------------------------------------
+
+  ModulationCapability:
+    in_subset:
+      - graph_lane
+    class_uri: flex:ModulationCapability
+    # s4ener:PowerRange ("a start of range, an end of range, and a
+    # saref:Property indicating the type of power") e' l'analogo strutturale
+    # piu' vicino; broad perche' l'inviluppo porta anche rampe e durate. NON
+    # s4ener:AllowedLimitRange: e' dichiarato rdfs:Class, non owl:Class.
+    broad_mappings:
+      - s4ener:PowerRange
+    annotations:
+      kind: asset
+      title: Capacita' di Modulazione
+      icon: flex_interface
+      subsection: "Capabilities"
+    description: |-
+      Inviluppo di modulazione di una risorsa per una data coppia (tipo di
+      potenza, direzione): limiti di potenza modulabile, vincolo di rampa,
+      durata minima e massima di modulazione e periodo di recupero. La
+      rappresentazione come attributo della risorsa, e non come proprieta' del
+      connettore, e' la condizione perche' l'ottimizzazione sia indipendente dal
+      protocollo di comunicazione.
+      Porta due gruppi di fatti distinti: *quanto* la risorsa puo' essere
+      spostata (potenze, rampa, durate) e *come* la si comanda (unita' e passo
+      del setpoint, intervallo minimo fra comandi, numero di punti di profilo,
+      sospensione). Il secondo gruppo e' il vocabolario che RD-02 rimandava in
+      attesa che venisse dalle specifiche dei connettori: viene da
+      `SetChargingProfile` / `SmartChargingCtrlr` di OCPP 2.x, dal CMP e dal
+      vincolo Tatt della CEI 0-21 Allegato X e dal contratto REST del wallbox.
+      L'unicita' della coppia (resource, power_type, direction) e' un vincolo
+      sh:, non esprimibile in LinkML.
+    slots:
+      - id
+      - name
+    attributes:
+      power_type:
+        range: PowerType
+        required: true
+        annotations:
+          kind: field
+          title: Tipo di Potenza
+      direction:
+        range: NeedDirection
+        required: true
+        annotations:
+          kind: field
+          title: Direzione
+      # Il pavimento fisico della modulazione, non lo zero: la segnalazione di
+      # pilota IEC 61851 non scende sotto i ~6 A (circa 1,4 kW in monofase,
+      # il `minChargingRate` di OCPP). Sotto quella soglia una risorsa non
+      # modula, si sospende - per questo `supports_suspension` e' un flag a se'
+      # e non `min_power: 0`: chi tratta lo stand-by come "setpoint a 0 kW"
+      # emette comandi che la risorsa rifiuta.
+      min_power:
+        range: decimal
+        # min_power / max_power sono il s4ener:NumberRange del PowerRange
+        # (startOfRange / endOfRange, la' saref:PropertyValue).
+        close_mappings:
+          - s4ener:startOfRange
+        annotations:
+          kind: technical_data
+          title: Potenza Modulabile Minima
+          uom: KILOWATT
+      max_power:
+        range: decimal
+        close_mappings:
+          - s4ener:endOfRange
+        annotations:
+          kind: technical_data
+          title: Potenza Modulabile Massima
+          uom: KILOWATT
+      ramp_rate_kw_per_min:
+        range: decimal
+        annotations:
+          kind: technical_data
+          title: Ramp Rate
+          uom: KILOWATT
+      response_time:
+        range: IsoDuration
+        close_mappings:
+          - s4ener:hasActivationDelay
+        annotations:
+          kind: technical_data
+          title: Tempo di Risposta
+          uom: NONE
+      recovery_period:
+        range: IsoDuration
+        # La pausa minima fra due PowerSequence e' il riposo dopo una modulazione.
+        close_mappings:
+          - s4ener:hasPauseDurationMin
+        annotations:
+          kind: technical_data
+          title: Periodo di Recupero
+          uom: NONE
+      min_modulation_duration:
+        range: IsoDuration
+        close_mappings:
+          - s4ener:hasActiveDurationMin
+        annotations:
+          kind: technical_data
+          title: Durata Minima di Modulazione
+          uom: NONE
+      max_modulation_duration:
+        range: IsoDuration
+        close_mappings:
+          - s4ener:hasActiveDurationMax
+        related_mappings:
+          - s4ener:hasPowerLimitDuration
+        annotations:
+          kind: technical_data
+          title: Durata Massima di Modulazione
+          uom: NONE
+      # -- forma del comando (RD-02) -----------------------------------------
+      setpoint_unit:
+        range: SetpointUnit
+        annotations:
+          kind: technical_data
+          title: Unita' del Setpoint
+          uom: NONE
+      setpoint_step:
+        range: decimal
+        annotations:
+          kind: technical_data
+          title: Passo del Setpoint
+          uom: NONE
+      # Tatt della CEI 0-21 Allegato X (1-60 s, default 30 s): intervallo
+      # minimo fra due comandi consecutivi alla stessa risorsa. Diverso da
+      # `recovery_period`, che e' il riposo di cui la risorsa ha bisogno dopo
+      # una modulazione.
+      min_command_interval:
+        range: IsoDuration
+        annotations:
+          kind: technical_data
+          title: Intervallo Minimo fra Comandi
+          uom: NONE
+      # 1 per un CMP della CEI PAS o per il wallbox REST, N per il vettore
+      # `chargingSchedulePeriod` di OCPP: dice all'ottimizzazione se puo'
+      # emettere un profilo o deve emettere un valore alla volta.
+      max_schedule_points:
+        range: integer
+        # max_schedule_points = 1 equivale a supportsSingleSlotSchedulingOnly = true.
+        related_mappings:
+          - s4ener:supportsSingleSlotSchedulingOnly
+        annotations:
+          kind: technical_data
+          title: Punti di Profilo Ammessi
+          uom: NONE
+      supports_suspension:
+        range: boolean
+        close_mappings:
+          - s4ener:isPausable
+        annotations:
+          kind: technical_data
+          title: Sospensione Comandabile
+          uom: NONE
+      resource:
+        range: FlexInterface
+        annotations:
+          kind: relation
+          name: resource_capabilities
+          title: Risorsa
+          icon: flex_interface
+          direction: parent
+          has_inverse: capabilities
+
+  # ---- Risorse flessibili --------------------------------------------------
+  # Ogni tecnologia che puo' erogare flessibilita' esiste UNA volta sola e
+  # implementa FlexInterface: non c'e' una coppia tipo-semplice / tipo-flex, ne'
+  # un gemello a cui puntare. Gli asset che portano solo topologia o contesto
+  # (Site, PDR, Zone, Transformer, ...) conservano il nome semplice e non
+  # implementano FlexInterface. Abilitare una nuova tecnologia significa
+  # aggiungere una classe Flex*: non esiste un ripiego generico.
+  # I mixin sono elencati per interfacce foglia e non tramite i bundle astratti,
+  # perche' LinkML non propaga i mixin di un mixin.
+
+  FlexPv:
+    in_subset:
+      - graph_lane
+    class_uri: flex:FlexPv
+    related_mappings:
+      - s4ener:EnergyProducer
+      - s4ener:Electricity
+    # SAREF4ENER v2.1.1 non ha una tassonomia di dispositivi (niente s4ener:PV):
+    # il tipo si esprime per ruolo (s4ener:hasRole -> s4ener:EnergyProducer) e
+    # commodity (saref:Electricity), quindi l'allineamento e' un broad_mapping a
+    # s4ener:Device, non un class_uri.
+    broad_mappings:
+      - brainwatt:Photovoltaic
+      - s4ener:Device
+    mixins:
+      - Asset
+      - ElectricalAsset
+      - ElectricalActiveMeasures
+      - FlexInterface
+    annotations:
+      kind: asset
+      title: Fotovoltaico Flessibile
+      icon: photovoltaic
+    # Unico tipo fotovoltaico dello schema: non esiste un Photovoltaic non
+    # flessibile da cui distinguerlo, quindi slot e misure proprie del
+    # fotovoltaico sono dichiarati qui e non piu' estratti in PVMeasures.
+    slots:
+      - id
+      - voltage
+      - current
+      - produced_active_energy
+      - serial_number
+      - nominal_power
+      - served_area
+    attributes:
+      produced_active_power:
+        range: Property
+        related_mappings:
+          - s4ener:Power
+          - s4ener:Production
+        annotations:
+          kind: measure
+          title: Potenza Attiva Prodotta
+          uom: KILOWATT
+      commissioning_date:
+        range: string
+        annotations:
+          kind: technical_data
+          title: Data di entrata in esercizio
+          uom: NONE
+
+  FlexPod:
+    in_subset:
+      - graph_lane
+    class_uri: flex:FlexPod
+    # Il POD e' prosumer: entrambi i s4ener:RoleType.
+    related_mappings:
+      - s4ener:EnergyConsumer
+      - s4ener:EnergyProducer
+      - s4ener:Electricity
+    broad_mappings:
+      - brainwatt:POD
+      - s4ener:Device
+    mixins:
+      - Asset
+      - ElectricalAsset
+      - ElectricalBaseMeasures
+      - ImportedExportedElectricalActiveMeasures
+      - FlexInterface
+    annotations:
+      kind: asset
+      title: POD Flessibile
+      icon: mv_substation
+    # Unico tipo di punto di connessione dello schema: slot e misure proprie
+    # del POD sono dichiarati qui e non piu' estratti in PODMeasures.
+    slots:
+      - id
+      - active_power
+      - serial_number
+      - served_area
+      - customer_type
+      - provider
+    attributes:
+      imported_reactive_energy:
+        range: Property
+        annotations:
+          kind: measure
+          title: Energia Reattiva Prelevata
+          uom: KILOVOLT_AMPERE_HOUR
+      exported_reactive_energy:
+        range: Property
+        annotations:
+          kind: measure
+          title: Energia Reattiva Immessa
+          uom: KILOVAR_HOUR
+      reactive_power:
+        range: Property
+        annotations:
+          kind: measure
+          title: Potenza Reattiva
+          uom: KILOVOLT_AMPERE
+      electric_energy_cost:
+        range: Property
+        annotations:
+          kind: measure
+          title: Cost Energia Elettrica
+          uom: EURO
+      electric_energy_purchase_price:
+        range: Property
+        annotations:
+          kind: measure
+          title: Prezzo Acquisto Energia Elettrica
+          uom: EURO_PER_KILOWATT_HOUR
+      electric_energy_sell_price:
+        range: Property
+        annotations:
+          kind: measure
+          title: Prezzo Vendita Energia Elettrica
+          uom: EURO_PER_KILOWATT_HOUR
+      pun:
+        range: Property
+        annotations:
+          kind: measure
+          title: Prezzo Unico Nazionale
+          uom: EURO_PER_KILOWATT_HOUR
+      zone_price:
+        range: Property
+        annotations:
+          kind: measure
+          title: Prezzo Zonale
+          uom: EURO_PER_KILOWATT_HOUR
+      rated_power:
+        range: integer
+        # La potenza contrattuale del POD e' il s4ener:ContractualPowerLimit.
+        close_mappings:
+          - s4ener:hasContractualConsumptionMax
+        annotations:
+          kind: technical_data
+          title: Potenza contrattuale
+          uom: KILOWATT
+      nominal_voltage:
+        range: string
+        annotations:
+          kind: technical_data
+          title: Tensione Nominale
+          uom: NONE
+
+  FlexHeatPump:
+    in_subset:
+      - graph_lane
+    class_uri: flex:FlexHeatPump
+    related_mappings:
+      - s4ener:EnergyConsumer
+      - s4ener:Electricity
+      - s4ener:Heat
+    broad_mappings:
+      - brainwatt:HeatPump
+      - s4ener:Device
+    mixins:
+      - Asset
+      - ElectricalAsset
+      - ThermalAsset
+      - CoolingAsset
+      - ISO50001Asset
+      - ElectricalActiveMeasures
+      - ThermalMeasures
+      - ThermalTemperaturesMeasures
+      - CoolingMeasures
+      - CoolingTemperatureMeasures
+      - FlexInterface
+    annotations:
+      kind: asset
+      title: Pompa di Calore Flessibile
+      icon: header
+    # Unico tipo di pompa di calore dello schema: slot e misure proprie sono
+    # dichiarati qui e non piu' estratti in HeatPumpMeasures. I mixin sono
+    # elencati per interfacce foglia e non tramite il bundle HeatPumpBase,
+    # perche' LinkML non propaga i mixin di un mixin.
+    slots:
+      - id
+      - cop
+      - status
+      - nominal_power
+      - nominal_cop
+    attributes:
+      type:
+        range: string
+        annotations:
+          kind: technical_data
+          title: Tipologia
+          uom: NONE
+
+  FlexLoad:
+    in_subset:
+      - graph_lane
+    class_uri: flex:FlexLoad
+    related_mappings:
+      - s4ener:EnergyConsumer
+      - s4ener:Electricity
+    broad_mappings:
+      - brainwatt:ElectricalLoad
+      - s4ener:Device
+    mixins:
+      - Asset
+      - ElectricalAsset
+      - ISO50001Asset
+      - ElectricalBaseMeasures
+      - ElectricalActiveMeasures
+      - FlexInterface
+    annotations:
+      kind: asset
+      title: Utenza Elettrica Flessibile
+      icon: header
+    # Unico tipo di utenza elettrica dello schema.
+    slots:
+      - id
+      - nominal_power
+
+  FlexBess:
+    in_subset:
+      - graph_lane
+    class_uri: flex:FlexBess
+    related_mappings:
+      - s4ener:EnergyStorage
+      - s4ener:Electricity
+    # s4ener:Storage e' l'unica classe-dispositivo tipizzata di SAREF4ENER
+    # v2.1.1; broad e non exact perche' l'ontologia la limita al Fill-Rate
+    # Based Control.
+    broad_mappings:
+      - s4ener:Storage
+    mixins:
+      - Asset
+      - ElectricalAsset
+      - ElectricalBaseMeasures
+      - ElectricalActiveMeasures
+      - FlexInterface
+    annotations:
+      kind: asset
+      title: Accumulo Flessibile
+      icon: bess
+    # Unico tipo di accumulo dello schema: slot e misure proprie sono
+    # dichiarati qui e non piu' estratti in BatteryMeasures.
+    slots:
+      - id
+      - serial_number
+      - nominal_power
+    attributes:
+      state_of_charge:
+        range: Property
+        # presentFillLevel ha dominio s4ener:Storage; close perche' la' e' un saref:PropertyValue.
+        close_mappings:
+          - s4ener:presentFillLevel
+        annotations:
+          kind: measure
+          title: Stato di Carica
+          uom: PERCENT
+      state_of_health:
+        range: Property
+        annotations:
+          kind: measure
+          title: Stato di Salute
+          uom: PERCENT
+      charge_power:
+        range: Property
+        related_mappings:
+          - s4ener:Power
+          - s4ener:Consumption
+        annotations:
+          kind: measure
+          title: Potenza di Carica
+          uom: KILOWATT
+      discharge_power:
+        range: Property
+        related_mappings:
+          - s4ener:Power
+          - s4ener:Production
+        annotations:
+          kind: measure
+          title: Potenza di Scarica
+          uom: KILOWATT
+      capacity_kwh:
+        range: decimal
+        related_mappings:
+          - s4ener:hasFillLevelRange
+        annotations:
+          kind: technical_data
+          title: Capacita' Nominale
+          uom: KILOWATT_HOUR
+      max_charge_power:
+        range: decimal
+        related_mappings:
+          - s4ener:hasPowerLimitConsumptionMax
+        annotations:
+          kind: technical_data
+          title: Potenza Massima di Carica
+          uom: KILOWATT
+      max_discharge_power:
+        range: decimal
+        related_mappings:
+          - s4ener:hasPowerLimitProductionMax
+        annotations:
+          kind: technical_data
+          title: Potenza Massima di Scarica
+          uom: KILOWATT
+      round_trip_efficiency:
+        range: decimal
+        annotations:
+          kind: technical_data
+          title: Rendimento di Ciclo
+          uom: PERCENT
+
+  FlexEvcs:
+    in_subset:
+      - graph_lane
+    class_uri: flex:FlexEvcs
+    related_mappings:
+      - s4ener:EnergyConsumer
+      - s4ener:Electricity
+    broad_mappings:
+      - s4ener:Device
+    mixins:
+      - Asset
+      - ElectricalAsset
+      - ElectricalBaseMeasures
+      - ElectricalActiveMeasures
+      - FlexInterface
+    annotations:
+      kind: asset
+      title: Punto di Ricarica Flessibile
+      icon: ev
+    description: |-
+      Stazione di ricarica per veicoli elettrici, unico tipo di punto di
+      ricarica dello schema e unica classe della ricarica che implementa
+      FlexInterface: la risorsa di flessibilita' e' la stazione, non l'EVSE.
+      Il modello e' deliberatamente agnostico rispetto al protocollo. Regge sia
+      le interfacce che espongono la sola vista aggregata di stazione (il CIR
+      della CEI PAS 57-127, che nasconde al RO la struttura sottostante) sia
+      quelle che espongono i singoli EVSE (OCPP, API REST del wallbox).
+      `evses` documenta la decomposizione fisica della stazione nei suoi punti
+      di ricarica ed e' popolabile indipendentemente dal protocollo attestante:
+      la topologia e' un fatto fisico, non una proiezione del canale di
+      comando. `control_granularity` e' un asse distinto e dichiara a quale
+      livello i comandi e la telemetria possono essere indirizzati. Sotto un
+      CIR (control_granularity: STATION) gli EVSE possono percio' essere
+      istanziati per identita' e dati di targa anche se il RO non li vede
+      singolarmente: la loro telemetria di sessione resta allora non popolata,
+      perche' non osservabile a quel livello di controllo, mentre le
+      grandezze di stazione sotto restano l'unica vista osservabile. La logica
+      specifica di protocollo sta nei connettori EMS.
+      Le grandezze di attuazione (`power_limit`, `standby_state`,
+      `modulation_state`, `control_timeout`) sono il riscontro sull'asset di
+      cio' che una FlexInstruction ha ordinato: l'istruzione dice cosa e' stato
+      inviato, queste dicono cosa e' effettivamente in vigore.
+    slots:
+      - id
+      - serial_number
+      - nominal_power
+    attributes:
+      session_power:
+        range: Property
+        related_mappings:
+          - s4ener:Power
+          - s4ener:Consumption
+        annotations:
+          kind: measure
+          title: Potenza di Sessione
+          uom: KILOWATT
+      delivered_session_energy:
+        range: Property
+        related_mappings:
+          - s4ener:Energy
+          - s4ener:Consumption
+        annotations:
+          kind: measure
+          title: Energia Erogata in Sessione
+          uom: KILOWATT_HOUR
+      # -- disponibilita' e attuazione ---------------------------------------
+      # Stato aggregato della stazione (`csi_state` della CEI PAS): l'unica
+      # forma disponibile quando la struttura sottostante non e' esposta.
+      operational_state:
+        range: Property
+        annotations:
+          kind: measure
+          title: Stato Operativo
+          uom: NONE
+      available_power:
+        range: Property
+        annotations:
+          kind: measure
+          title: Potenza Disponibile
+          uom: KILOWATT
+      power_limit:
+        range: Property
+        # Il limite in vigore sull'asset e' un s4ener:PowerLimit con isActive = true.
+        related_mappings:
+          - s4ener:PowerLimit
+          - s4ener:isActive
+        annotations:
+          kind: measure
+          title: Limite di Potenza in Vigore
+          uom: KILOWATT
+      modulation_state:
+        range: Property
+        related_mappings:
+          - s4ener:PowerSequenceState
+        annotations:
+          kind: measure
+          title: Stato di Modulazione
+          uom: NONE
+      standby_state:
+        range: Property
+        related_mappings:
+          - s4ener:Paused
+        annotations:
+          kind: measure
+          title: Stato di Sospensione
+          uom: NONE
+      control_timeout:
+        range: Property
+        # Il tempo senza comandi oltre il quale la stazione torna allo stato di
+        # sicurezza e' la hasFailsafeDuration del s4ener:FailsafeState.
+        close_mappings:
+          - s4ener:hasFailsafeDuration
+        annotations:
+          kind: measure
+          title: Tempo Residuo del Comando
+          uom: SECOND
+      flexibility_availability_state:
+        range: Property
+        annotations:
+          kind: measure
+          title: Disponibilita' di Flessibilita'
+          uom: NONE
+      # Precondizione di ogni attuazione: se la risorsa e' in controllo locale
+      # non accetta comandi esterni, e gli ordini in volo vanno sospesi. E' il
+      # "CIR Asservito/Locale" della CEI PAS 57-127 e, in OCPP, la
+      # disponibilita' della stazione al controllo esterno.
+      control_mode_state:
+        range: Property
+        close_mappings:
+          - s4ener:nodeRemoteControllable
+        annotations:
+          kind: measure
+          title: Stato di Controllo
+          uom: NONE
+      # Il funzionamento in sottofrequenza prevale su qualunque comando di
+      # mercato (CEI 0-21): finche' e' attivo la risorsa non e' dispacciabile e
+      # lo scostamento di potenza non e' imputabile all'ordine.
+      underfrequency_state:
+        range: Property
+        annotations:
+          kind: measure
+          title: Stato di Funzionamento in Sottofrequenza
+          uom: NONE
+      # Anomalia di sincronizzazione dell'orologio: decide se le marcature
+      # temporali della telemetria sono affidabili, quindi se la serie e'
+      # utilizzabile in consuntivazione (`Origin.fit_for_settlement`).
+      time_sync_state:
+        range: Property
+        annotations:
+          kind: measure
+          title: Stato di Sincronizzazione
+          uom: NONE
+      anomaly_state:
+        range: Property
+        annotations:
+          kind: measure
+          title: Stato di Anomalia
+          uom: NONE
+      vehicle_consumption:
+        range: Property
+        related_mappings:
+          - s4ener:Energy
+          - s4ener:Consumption
+        annotations:
+          kind: measure
+          title: Consumo Veicoli Cumulativo
+          uom: KILOWATT_HOUR
+      # -- dati tecnici -------------------------------------------------------
+      control_granularity:
+        range: ControlGranularity
+        annotations:
+          kind: field
+          title: Granularita' di Controllo
+      connector_count:
+        range: integer
+        annotations:
+          kind: technical_data
+          title: Numero di Connettori
+          uom: NONE
+      evse_count:
+        range: integer
+        annotations:
+          kind: technical_data
+          title: Numero di EVSE
+          uom: NONE
+      max_charge_power:
+        range: decimal
+        related_mappings:
+          - s4ener:hasPowerLimitConsumptionMax
+        annotations:
+          kind: technical_data
+          title: Potenza Massima di Ricarica
+          uom: KILOWATT
+      max_discharge_power:
+        range: decimal
+        related_mappings:
+          - s4ener:hasPowerLimitProductionMax
+        annotations:
+          kind: technical_data
+          title: Potenza Massima di Scarica
+          uom: KILOWATT
+      bidirectional:
+        range: boolean
+        annotations:
+          kind: technical_data
+          title: Bidirezionale (V2G)
+          uom: NONE
+      evses:
+        range: Evse
+        multivalued: true
+        inlined_as_list: true
+        related_mappings:
+          - s4ener:hasDevice
+        annotations:
+          kind: relation
+          name: station_evses
+          title: EVSE
+          icon: ev
+          direction: child
+          has_inverse: station
+
+  Evse:
+    in_subset:
+      - graph_lane
+    class_uri: flex:Evse
+    related_mappings:
+      - s4ener:EnergyConsumer
+      - s4ener:Electricity
+    broad_mappings:
+      - s4ener:Device
+    mixins:
+      - Asset
+      - ElectricalAsset
+      - ElectricalBaseMeasures
+      - ElectricalActiveMeasures
+    annotations:
+      kind: asset
+      title: Punto di Ricarica (EVSE)
+      icon: ev
+      subsection: "Charging"
+    description: |-
+      Electric Vehicle Supply Equipment: la parte della stazione che eroga
+      energia a un veicolo alla volta. E' asset di topologia e di contesto,
+      quindi conserva il nome semplice e NON implementa FlexInterface - la
+      risorsa di flessibilita' resta FlexEvcs, come AHU sotto AHUPlant.
+      Poiche' un EVSE serve un solo veicolo alla volta, la telemetria di
+      sessione sta qui e non sui connettori, che restano dati tecnici
+      (`connector_types`, `connector_count`) e non una classe: OCPP li modella
+      ma comanda per `evseId`, e ne' la CEI PAS ne' l'API REST del wallbox li
+      espone.
+      La sua esistenza come istanza non dipende dal livello di controllo
+      esposto (FlexEvcs.control_granularity): un EVSE e' un asset fisico e
+      puo' essere modellato per identita' e dati di targa anche quando
+      l'interfaccia lo nasconde al RO (CIR aggregato, control_granularity:
+      STATION). In quel caso la sua telemetria di sessione (`session_power`,
+      `operational_state`, `ev_state_of_charge`, ...) resta non popolata
+      perche' non osservabile a quel livello di controllo - le grandezze di
+      stazione sulla FlexEvcs restano allora l'unica vista osservabile.
+    slots:
+      - id
+      - serial_number
+    attributes:
+      evse_number:
+        range: integer
+        annotations:
+          kind: technical_data
+          title: Numero EVSE
+          uom: NONE
+      operational_state:
+        range: Property
+        annotations:
+          kind: measure
+          title: Stato Operativo
+          uom: NONE
+      session_power:
+        range: Property
+        related_mappings:
+          - s4ener:Power
+          - s4ener:Consumption
+        annotations:
+          kind: measure
+          title: Potenza di Sessione
+          uom: KILOWATT
+      delivered_session_energy:
+        range: Property
+        related_mappings:
+          - s4ener:Energy
+          - s4ener:Consumption
+        annotations:
+          kind: measure
+          title: Energia Erogata in Sessione
+          uom: KILOWATT_HOUR
+      session_elapsed_time:
+        range: Property
+        close_mappings:
+          - s4ener:hasElapsedSlotTime
+        annotations:
+          kind: measure
+          title: Durata della Sessione
+          uom: SECOND
+      # Il limite di pilota effettivamente segnalato al veicolo: e' il
+      # riscontro dell'attuazione a livello di EVSE.
+      offered_current:
+        range: Property
+        annotations:
+          kind: measure
+          title: Corrente Offerta
+          uom: AMPERE
+      power_limit:
+        range: Property
+        related_mappings:
+          - s4ener:PowerLimit
+          - s4ener:isActive
+        annotations:
+          kind: measure
+          title: Limite di Potenza in Vigore
+          uom: KILOWATT
+      current_l1:
+        range: Property
+        # Le commodity per fase di SAREF4ENER sono potenze; qui sono correnti.
+        related_mappings:
+          - s4ener:ElectricPowerL1
+        annotations:
+          kind: measure
+          title: Corrente L1
+          uom: AMPERE
+      current_l2:
+        range: Property
+        related_mappings:
+          - s4ener:ElectricPowerL2
+        annotations:
+          kind: measure
+          title: Corrente L2
+          uom: AMPERE
+      current_l3:
+        range: Property
+        related_mappings:
+          - s4ener:ElectricPowerL3
+        annotations:
+          kind: measure
+          title: Corrente L3
+          uom: AMPERE
+      ev_state_of_charge:
+        range: Property
+        related_mappings:
+          - s4ener:presentFillLevel
+        annotations:
+          kind: measure
+          title: Stato di Carica del Veicolo
+          uom: PERCENT
+      max_power:
+        range: decimal
+        related_mappings:
+          - s4ener:hasNominalConsumption
+        annotations:
+          kind: technical_data
+          title: Potenza Massima
+          uom: KILOWATT
+      max_current:
+        range: decimal
+        annotations:
+          kind: technical_data
+          title: Corrente Massima
+          uom: AMPERE
+      min_current:
+        range: decimal
+        annotations:
+          kind: technical_data
+          title: Corrente Minima
+          uom: AMPERE
+      current_type:
+        range: CurrentType
+        # I valori di CurrentType sono gli individui s4ener:PowerSource (vedi enum).
+        close_mappings:
+          - s4ener:hasPowerSource
+        annotations:
+          kind: field
+          title: Tipo di Alimentazione
+      phase_count:
+        range: integer
+        annotations:
+          kind: technical_data
+          title: Numero di Fasi
+          uom: NONE
+      connector_types:
+        range: ConnectorType
+        multivalued: true
+        annotations:
+          kind: field
+          title: Tipi di Connettore
+      connector_count:
+        range: integer
+        annotations:
+          kind: technical_data
+          title: Numero di Connettori
+          uom: NONE
+      station:
+        range: FlexEvcs
+        related_mappings:
+          - s4ener:belongsTo
+        annotations:
+          kind: relation
+          name: station_evses
+          title: Stazione
+          icon: ev
+          direction: parent
+          has_inverse: evses
+
+  # ======================================================================
+  # 6. ABILITAZIONE
+  #
+  # Record bitemporali in sola aggiunta (mixin RecordedFact). Rispondono a due
+  # domande che ne' un enum sulla risorsa ne' un arco diretto sull'aggregato
+  # possono soddisfare: "questa risorsa era abilitata il giorno X?" e "di quali
+  # risorse era composta questa unita' il giorno X, secondo quanto sapevamo il
+  # giorno Y?" (RF-01, RF-03, RF-05, RF-06, RF-26, RF-46).
+  #
+  # Le regole di mercato su cui i record si fondano sono a loro volta versionate
+  # e datate (MarketProfile), perche' la consuntivazione di un ordine applica le
+  # regole vigenti al momento dell'ordine e non quelle correnti (RF-07).
+  #
+  # Tutta la sezione sta in `market_lane`: e' dato di accountability, non di
+  # asset. Gli slot che citano una risorsa hanno range FlexInterface, che vive in
+  # `graph_lane`: sono riferimenti che scripts/lanes.py riscrive in chiave
+  # esterna al momento dell'estrazione.
+  # ======================================================================
+
+  MarketProfile:
+    in_subset:
+      - market_lane
+    class_uri: flex:MarketProfile
+    annotations:
+      kind: asset
+      title: Profilo di Mercato
+      icon: competition
+      section: "Enrollment"
+    description: |-
+      Configurazione versionata e datata del profilo di mercato: i valori, le
+      regole e le scadenze che il profilo istanzia sui punti di variabilita'.
+      RF-07 la vuole modificabile senza intervento sul codice di previsione,
+      baseline, ottimizzazione, attuazione e consuntivazione; RF-46 vuole che le
+      *versioni di regole* su cui una determinazione si fonda siano conservate,
+      quindi i record di abilitazione e le determinazioni economiche puntano a
+      un'istanza di questa classe, non a una stringa di versione.
+    slots:
+      - id
+      - name
+      - external_id
+    attributes:
+      version:
+        range: integer
+        required: true
+        annotations:
+          kind: field
+          title: Versione
+      valid_from:
+        range: datetime
+        required: true
+        annotations:
+          kind: field
+          title: Valido Da
+      valid_to:
+        range: datetime
+        annotations:
+          kind: field
+          title: Valido Fino A
+      market_type:
+        range: MarketType
+        annotations:
+          kind: field
+          title: Tipo di Mercato
+      relevant_period:
+        range: IsoDuration
+        annotations:
+          kind: technical_data
+          title: Periodo Rilevante
+          uom: NONE
+      allowed_baseline_methods:
+        range: BaselineMethod
+        multivalued: true
+        annotations:
+          kind: field
+          title: Metodi di Baseline Ammessi
+      parameters:
+        range: ProfileParameter
+        multivalued: true
+        inlined_as_list: true
+        annotations:
+          kind: relation
+          name: profile_parameters
+          title: Parametri di Profilo
+          icon: competition
+          direction: child
+          has_inverse: market_profile
+      thresholds:
+        range: ParticipationThreshold
+        multivalued: true
+        inlined_as_list: true
+        annotations:
+          kind: relation
+          name: profile_thresholds
+          title: Soglie di Partecipazione
+          icon: flex_interface
+          direction: child
+          has_inverse: market_profile
+      enrollments:
+        range: FlexEnrollment
+        multivalued: true
+        annotations:
+          kind: relation
+          name: profile_enrollments
+          title: Abilitazioni
+          icon: flex_interface
+          direction: child
+          has_inverse: market_profile
+
+  ProfileParameter:
+    in_subset:
+      - market_lane
+    class_uri: flex:ProfileParameter
+    annotations:
+      kind: asset
+      title: Parametro di Profilo
+      icon: competition
+      subsection: "Thresholds"
+    description: |-
+      Parametro chiave-valore del profilo di mercato (RF-07): regole di
+      settlement, tolleranze, penali e scadenze sono configurazione versionata
+      del profilo, non forma dello schema ne' codice. La verifica preventiva di
+      sostenibilita' (RF-16) e la consuntivazione (RF-38) leggono da qui la
+      versione di regole applicata, tramite l'istanza di MarketProfile citata
+      dalla determinazione. Esempi di chiavi: `settlement_tolerance_percent`,
+      `underdelivery_penalty_eur_per_kwh`, `nomination_deadline`,
+      `min_advance_notice`.
+      L'unicita' della coppia (market_profile, key) e' un vincolo `sh:` e non e'
+      esprimibile in LinkML.
+    slots:
+      - id
+    attributes:
+      key:
+        range: string
+        required: true
+        annotations:
+          kind: field
+          title: Chiave
+          search_by: term
+      value:
+        range: string
+        required: true
+        annotations:
+          kind: field
+          title: Valore
+      uom:
+        range: Uom
+        annotations:
+          kind: field
+          title: Unita' di Misura
+          is_uom: true
+      market_profile:
+        range: MarketProfile
+        required: true
+        annotations:
+          kind: relation
+          name: profile_parameters
+          title: Profilo di Mercato
+          icon: competition
+          direction: parent
+          has_inverse: parameters
+
+  ParticipationThreshold:
+    in_subset:
+      - market_lane
+    class_uri: flex:ParticipationThreshold
+    annotations:
+      kind: asset
+      title: Soglia di Partecipazione
+      icon: flex_interface
+      subsection: "Thresholds"
+    description: |-
+      Soglia minima di partecipazione prevista dal profilo, distinta per tipo di
+      potenza (RF-02). La verifica di ammissibilita' di una risorsa confronta la
+      sua ModulationCapability sullo stesso (power_type, direction) con questa
+      soglia.
+      L'unicita' della coppia (market_profile, power_type, direction) e' un
+      vincolo `sh:` e non e' esprimibile in LinkML.
+    slots:
+      - id
+    attributes:
+      power_type:
+        range: PowerType
+        required: true
+        annotations:
+          kind: field
+          title: Tipo di Potenza
+      direction:
+        range: NeedDirection
+        annotations:
+          kind: field
+          title: Direzione
+      min_power:
+        range: decimal
+        required: true
+        annotations:
+          kind: measure
+          title: Potenza Minima Ammessa
+          uom: KILOWATT
+      market_profile:
+        range: MarketProfile
+        required: true
+        annotations:
+          kind: relation
+          name: profile_thresholds
+          title: Profilo di Mercato
+          icon: competition
+          direction: parent
+          has_inverse: thresholds
+
+  FlexEnrollment:
+    in_subset:
+      - market_lane
+    class_uri: flex:FlexEnrollment
+    mixins:
+      - RecordedFact
+    annotations:
+      kind: asset
+      title: Abilitazione
+      icon: flex_interface
+      subsection: "Enrollment"
+    description: |-
+      Stato di abilitazione di una risorsa presso il DSO, con la sua validita'
+      temporale e la collocazione topologica comunicata dal DSO (RF-01).
+      L'uscita di una risorsa dal portafoglio e' un record con `valid_to`
+      valorizzato alla data prevista dal profilo, non una cancellazione: la
+      composizione e la quantita' abilitata dell'unita' di appartenenza restano
+      ricostruibili anche dopo l'uscita (RF-06).
+      `grid_connection_point`, `enabled_quantity_kw` e `power_types` stanno qui e
+      non sulla risorsa: sono asserzioni datate del DSO, e duplicarle sulla
+      risorsa creerebbe due scrittori per lo stesso fatto (RI-09).
+      Una risorsa concorre a una sessione solo se, alla data rilevante, esistono
+      insieme un'abilitazione QUALIFIED e un EndUserConsent valido (RF-09).
+    slots:
+      - id
+      - external_id
+    attributes:
+      resource:
+        range: FlexInterface
+        required: true
+        annotations:
+          kind: relation
+          name: resource_enrollments
+          title: Risorsa
+          icon: flex_interface
+          direction: parent
+          has_inverse: enrollments
+      enrollment_status:
+        range: EnrollmentStatus
+        required: true
+        annotations:
+          kind: field
+          title: Stato di Abilitazione
+      market_profile:
+        range: MarketProfile
+        required: true
+        annotations:
+          kind: relation
+          name: profile_enrollments
+          title: Profilo di Mercato
+          icon: competition
+          direction: parent
+          has_inverse: enrollments
+      dso_reference:
+        range: string
+        annotations:
+          kind: field
+          title: Riferimento DSO
+          search_by: term
+      grid_connection_point:
+        range: string
+        annotations:
+          kind: field
+          title: Punto di Connessione
+          search_by: term
+      perimeter:
+        range: GridPerimeter
+        required: true
+        annotations:
+          kind: relation
+          name: enrollment_perimeter
+          title: Perimetro di Rete
+          icon: header
+          direction: parent
+        description: |-
+          Perimetro di rete tipizzato in cui il DSO colloca la risorsa;
+          complemento strutturato del testo libero `grid_connection_point`.
+          Obbligatorio: il congiunto di perimetro della query di eleggibilita'
+          (RF-09) si valuta sui dati memorizzati, e una risorsa senza perimetro
+          sarebbe invisibile a quella query invece di risultarne esclusa. La
+          collocazione topologica e' parte dell'asserzione di abilitazione, non
+          un suo complemento facoltativo.
+      metering:
+        range: MeteringInfrastructure
+        annotations:
+          kind: relation
+          name: enrollment_metering
+          title: Infrastruttura di Misura
+          icon: flex_interface
+          direction: parent
+        description: |-
+          Infrastruttura di misura la cui conformita' e' stata verificata in
+          ammissibilita' (RF-02): rende ricostruibile la seconda meta' della
+          decisione, accanto al confronto con le soglie.
+      enabled_quantity_kw:
+        range: decimal
+        annotations:
+          kind: measure
+          title: Quantita' Abilitata
+          uom: KILOWATT
+      power_types:
+        range: PowerType
+        multivalued: true
+        annotations:
+          kind: field
+          title: Tipi di Potenza Abilitati
+      reason:
+        range: string
+        annotations:
+          kind: field
+          title: Motivazione
+
+  EndUserConsent:
+    in_subset:
+      - market_lane
+    class_uri: flex:EndUserConsent
+    mixins:
+      - RecordedFact
+    annotations:
+      kind: asset
+      title: Adesione dell'Utente Finale
+      icon: flex_interface
+      subsection: "Enrollment"
+    description: |-
+      Adesione dell'utente finale alla partecipazione della propria risorsa ai
+      servizi di flessibilita', con i limiti eventualmente concordati e la
+      revoca (RF-05). La volontarieta' e la reversibilita' dell'adesione sono
+      obiettivi dichiarati della specifica di interfaccia, quindi la revoca e' un
+      record successivo con `valid_to` valorizzato e non una cancellazione.
+      Distinta da FlexEnrollment: l'abilitazione la concede il DSO, l'adesione la
+      concede l'utente, e la partecipazione richiede entrambe valide.
+    slots:
+      - id
+    attributes:
+      resource:
+        range: FlexInterface
+        required: true
+        annotations:
+          kind: relation
+          name: resource_consents
+          title: Risorsa
+          icon: flex_interface
+          direction: parent
+          has_inverse: consents
+      end_user_ref:
+        range: string
+        required: true
+        annotations:
+          kind: field
+          title: Utente Finale
+          search_by: term
+      agreed_min_power:
+        range: decimal
+        close_mappings:
+          - s4ener:startOfRange
+        annotations:
+          kind: measure
+          title: Limite Minimo Concordato
+          uom: KILOWATT
+      agreed_max_power:
+        range: decimal
+        close_mappings:
+          - s4ener:endOfRange
+        annotations:
+          kind: measure
+          title: Limite Massimo Concordato
+          uom: KILOWATT
+      consent_document_ref:
+        range: string
+        annotations:
+          kind: field
+          title: Riferimento del Documento di Adesione
+      revocation_reason:
+        range: string
+        annotations:
+          kind: field
+          title: Motivo della Revoca
+
+  AggregateMembership:
+    in_subset:
+      - market_lane
+    class_uri: flex:AggregateMembership
+    mixins:
+      - RecordedFact
+    annotations:
+      kind: asset
+      title: Appartenenza all'Unita'
+      icon: aggregation
+      subsection: "Enrollment"
+    description: |-
+      Appartenenza datata di una risorsa a un'unita' di aggregazione. Nel profilo
+      adottato la composizione delle unita' e' determinata dal DSO all'abilitazione
+      delle risorse: il sistema la recepisce e non la costituisce (RF-03).
+      Questa classe e' la composizione AUTORITATIVA; `Aggregate.aggregates` ne e'
+      la proiezione corrente per le letture GraphQL e non va usata per
+      ricostruire lo stato passato.
+      La quantita' abilitata dell'unita' e' la somma dei contributi dei membri
+      validi alla data rilevante, quindi si aggiorna per costruzione quando una
+      risorsa esce dal portafoglio (RF-06).
+    slots:
+      - id
+    attributes:
+      aggregate:
+        range: Aggregate
+        required: true
+        annotations:
+          kind: relation
+          name: aggregate_memberships
+          title: Unita' di Aggregazione
+          icon: aggregation
+          direction: parent
+          has_inverse: member_records
+      resource:
+        range: FlexInterface
+        required: true
+        annotations:
+          kind: relation
+          name: resource_memberships
+          title: Risorsa
+          icon: flex_interface
+          direction: parent
+          has_inverse: memberships
+      enabled_quantity_contribution:
+        range: decimal
+        annotations:
+          kind: measure
+          title: Contributo alla Quantita' Abilitata
+          uom: KILOWATT
+      dso_reference:
+        range: string
+        annotations:
+          kind: field
+          title: Riferimento DSO
+          search_by: term
+
+  AggregateInclusion:
+    in_subset:
+      - market_lane
+    class_uri: flex:AggregateInclusion
+    mixins:
+      - RecordedFact
+    annotations:
+      kind: asset
+      title: Inclusione tra Unita'
+      icon: aggregation
+      subsection: "Enrollment"
+    description: |-
+      Relazione datata di inclusione tra unita' di aggregazione, per i profili che
+      prevedono la nomina facoltativa di unita' incluse in un'unita' di livello
+      superiore (RF-26).
+      L'invariante "la somma delle quantita' nominate per le unita' incluse non
+      supera la quantita' nominata per l'unita' che le contiene" attraversa le due
+      lane - l'inclusione sta qui, le quantita' nominate nella corsia di mercato -
+      quindi non e' verificabile da nessuno dei due generatori: richiede una
+      regola `sh:sparql`.
+      Distinta da `Aggregate.derived_from`, che esprime una regola di derivazione
+      e non un'appartenenza datata.
+    slots:
+      - id
+    attributes:
+      container:
+        range: Aggregate
+        required: true
+        annotations:
+          kind: relation
+          name: unit_inclusion
+          title: Unita' Contenitore
+          icon: aggregation
+          direction: parent
+          has_inverse: included_units
+      included:
+        range: Aggregate
+        required: true
+        annotations:
+          kind: relation
+          name: unit_inclusion_member
+          title: Unita' Inclusa
+          icon: aggregation
+          direction: child
+
+  MeteringInfrastructure:
+    in_subset:
+      - market_lane
+    class_uri: flex:MeteringInfrastructure
+    mixins:
+      - RecordedFact
+    annotations:
+      kind: asset
+      title: Infrastruttura di Misura
+      icon: flex_interface
+      subsection: "Enrollment"
+    description: |-
+      Asserzione datata sull'infrastruttura di misura di una risorsa: classe di
+      precisione, periodo di campionamento e conformita' ai requisiti del
+      mercato. E' la seconda condizione della verifica di ammissibilita' (RF-02):
+      la prima (soglia minima) e' il confronto ModulationCapability vs
+      ParticipationThreshold; questa e' il fatto documentale che la rende
+      ricostruibile. `conformity_evidence_ref` e `derogation` danno una sede
+      anche alle evidenze di conformita' normativa dei dispositivi e alle
+      deroghe transitorie (RD-26).
+    slots:
+      - id
+    attributes:
+      resource:
+        range: FlexInterface
+        required: true
+        annotations:
+          kind: relation
+          name: resource_metering
+          title: Risorsa
+          icon: flex_interface
+          direction: parent
+          has_inverse: metering_records
+      meter_point_ref:
+        range: string
+        annotations:
+          kind: field
+          title: Riferimento del Punto di Misura
+          search_by: term
+      accuracy_class:
+        range: string
+        annotations:
+          kind: field
+          title: Classe di Precisione
+      sampling_period:
+        range: IsoDuration
+        close_mappings:
+          - s4ener:hasUpdateRate
+        annotations:
+          kind: technical_data
+          title: Periodo di Campionamento
+          uom: NONE
+      settlement_conformant:
+        range: boolean
+        required: true
+        annotations:
+          kind: field
+          title: Conforme al Settlement
+      conformity_evidence_ref:
+        range: string
+        annotations:
+          kind: field
+          title: Riferimento dell'Evidenza di Conformita'
+      derogation:
+        range: boolean
+        annotations:
+          kind: field
+          title: In Deroga Transitoria
+
+  ExternalIdentifier:
+    in_subset:
+      - market_lane
+    class_uri: flex:ExternalIdentifier
+    related_mappings:
+      - saref:hasIdentifier
+    mixins:
+      - RecordedFact
+    annotations:
+      kind: asset
+      title: Corrispondenza Esterna
+      icon: flex_interface
+      subsection: "Enrollment"
+    description: |-
+      Tavola di corrispondenza tra l'ID interno primario di una risorsa e gli
+      identificativi dei sistemi esterni - DSO, piattaforma di mercato, sistema
+      di terzi, dispositivo (RI-02, RD-24). Il binding e' dinamico, quindi e' un
+      RecordedFact datato e non un campo: lo slot `external_id` presente sulle
+      singole classi resta come comodita' per il sistema esterno prevalente, ma
+      non puo' portare corrispondenze verso piu' sistemi contemporaneamente.
+      L'unicita' della tripla (system, external_key, validita') e' un vincolo
+      `sh:` e non e' esprimibile in LinkML.
+    slots:
+      - id
+    attributes:
+      system:
+        range: string
+        required: true
+        annotations:
+          kind: field
+          title: Sistema Esterno
+          search_by: term
+      external_key:
+        range: string
+        required: true
+        annotations:
+          kind: field
+          title: Chiave Esterna
+          search_by: hash
+      resource:
+        range: FlexInterface
+        required: true
+        annotations:
+          kind: relation
+          name: resource_identity_bindings
+          title: Risorsa
+          icon: flex_interface
+          direction: parent
+          has_inverse: identity_bindings
+
+  # ======================================================================
+  # 7. BIDDING
+  # ======================================================================
+
+  FlexCompetition:
+    in_subset:
+      - market_lane
+    class_uri: flex:FlexCompetition
+    # La competizione e' la richiesta di flessibilita' del DSO a cui i bid
+    # rispondono; il class_uri s4ener:FlexRequest e' pero' riservato all'ordine di
+    # fornitura (FlexRequest), che ne e' l'istanza vincolante.
+    related_mappings:
+      - s4ener:FlexRequest
+    mixins:
+      - MarketWindow
+      - Priced
+    annotations:
+      kind: asset
+      title: Competizione di Flessibilita'
+      icon: competition
+      section: "Bidding"
+    # Bando/tender del DSO (es. RomeFlex / Areti). Le finestre di servizio
+    # arrivano da MarketWindow, i prezzi guida da Priced.
+    slots:
+      - id
+      - name
+      - external_id
+    attributes:
+      dso_name:
+        range: string
+        annotations:
+          kind: field
+          title: DSO
+          search_by: term
+      market_type:
+        range: MarketType
+        annotations:
+          kind: field
+          title: Tipo di Mercato
+      need_direction:
+        range: NeedDirection
+        annotations:
+          kind: field
+          title: Direzione del Bisogno
+      # -- parametri di prodotto (RF-08): perimetro e quantitativi ------------
+      perimeter:
+        range: GridPerimeter
+        annotations:
+          kind: relation
+          name: competition_perimeter
+          title: Perimetro di Rete
+          icon: header
+          direction: parent
+        description: |-
+          Perimetro di rete su cui il prodotto si applica (RF-08): senza di esso
+          l'ottimizzatore non puo' filtrare le risorse eleggibili per sessione
+          (RF-09) e la previsione della domanda non ha soggetto (RF-12).
+      requested_quantity_kw:
+        range: decimal
+        annotations:
+          kind: measure
+          title: Quantita' Richiesta
+          uom: KILOWATT
+        description: |-
+          Quantitativo richiesto dal DSO sulla finestra (RF-08): uno scalare in
+          kW, come FlexBid.offered_capacity e FlexRequest.requested_power_kw.
+          L'eventuale profilo previsto della domanda (RF-12) e' una serie del
+          perimetro, non un attributo della competizione.
+      ballots:
+        range: FlexBallot
+        multivalued: true
+        inlined_as_list: true
+        annotations:
+          kind: relation
+          name: competition_ballots
+          title: Ballot
+          icon: ballot
+          direction: child
+          has_inverse: competition
+
+  FlexBallot:
+    in_subset:
+      - market_lane
+    class_uri: flex:FlexBallot
+    annotations:
+      kind: asset
+      title: Ballot di Flessibilita'
+      icon: ballot
+    # Raggruppamento di bid per una competizione; porta le risorse di
+    # flessibilita' candidate (hasFlexAsset nel diagramma).
+    slots:
+      - id
+      - name
+      - external_id
+    attributes:
+      submission_deadline:
+        range: datetime
+        annotations:
+          kind: field
+          title: Scadenza di Presentazione
+      competition:
+        range: FlexCompetition
+        required: true
+        annotations:
+          kind: relation
+          name: competition_ballots
+          title: Competizione
+          icon: competition
+          direction: parent
+          has_inverse: ballots
+      flex_assets:
+        range: FlexInterface
+        multivalued: true
+        annotations:
+          kind: relation
+          name: ballot_assets
+          title: Risorse Candidate
+          icon: flex_interface
+          direction: child
+          has_inverse: ballots
+      bids:
+        range: FlexBid
+        multivalued: true
+        inlined_as_list: true
+        annotations:
+          kind: relation
+          name: ballot_bids
+          title: Bid
+          icon: bid
+          direction: child
+          has_inverse: ballot
+
+  FlexBid:
+    in_subset:
+      - market_lane
+    class_uri: flex:FlexBid
+    # Il bid e' l'offerta al mercato; il class_uri s4ener:FlexOffer e' riservato a
+    # FlexOffer, l'offerta operativa in risposta all'ordine.
+    related_mappings:
+      - s4ener:FlexOffer
+    mixins:
+      - Priced
+    annotations:
+      kind: asset
+      title: Bid di Flessibilita'
+      icon: bid
+    description: |-
+      Proposta di offerta per un ballot (RF-17). `status` e' la proiezione dello
+      stato corrente, NON autoritativa: gli esiti d'asta sono record BidAward
+      datati (RF-21), e la riconciliazione offerta/esito confronta
+      `offered_capacity` con `BidAward.awarded_capacity` (RF-22).
+      L'invio e' subordinato all'approvazione dell'operatore autorizzato, salvo
+      automatismi entro soglie preconfigurate (RF-19): il fatto memorizzabile e'
+      chi ha approvato e quando (`approved_by`, `approved_at`, `auto_approved`);
+      le soglie di automatismo sono configurazione di runtime del BSP, non
+      regole del profilo di mercato.
+      `resource` nomina l'unita' che il bid impegna, cosi' che un bid trasmesso
+      e non ancora aggiudicato sia attribuibile anche quando il ballot candida
+      piu' unita'. `enrollment` e' la BASE DI ELEGGIBILITA' del bid: il record
+      FlexEnrollment QUALIFIED su cui l'offerta e' stata costruita (RF-09).
+      L'eleggibilita' resta una query sui fatti datati e non un flag; ma poiche'
+      puo' cambiare fra l'abilitazione e l'ordine di fornitura, il bid conserva
+      il riferimento al fatto su cui ha fatto affidamento, e la deriva e'
+      visibile confrontandolo con l'ultimo FlexEnrollment della stessa risorsa.
+      Una variazione della disponibilita' successiva all'invio (guasto, perdita
+      di eleggibilita', ...) NON modifica `offered_capacity`: e' un record
+      AvailabilityDeclaration (`availability_declarations`).
+    slots:
+      - id
+      - external_id
+    attributes:
+      resource:
+        range: FlexInterface
+        annotations:
+          kind: relation
+          name: bid_resource
+          title: Unita' Offerta
+          icon: flex_interface
+          direction: parent
+      enrollment:
+        range: FlexEnrollment
+        annotations:
+          kind: relation
+          name: bid_enrollment_basis
+          title: Abilitazione di Riferimento
+          icon: flex_interface
+          direction: parent
+        description: |-
+          Record di abilitazione (FlexEnrollment, stato QUALIFIED) valido alla
+          data della finestra e conosciuto al momento dell'offerta, su cui il
+          bid ha fatto affidamento. La coerenza `enrollment.resource == resource`
+          e' un vincolo `sh:`, non esprimibile in LinkML.
+      offered_capacity:
+        range: decimal
+        required: true
+        related_mappings:
+          - s4ener:Power
+        annotations:
+          kind: measure
+          title: Capacita' Offerta
+          uom: KILOWATT
+      status:
+        range: BidStatus
+        required: true
+        annotations:
+          kind: field
+          title: Stato
+      submitted_at:
+        range: datetime
+        annotations:
+          kind: field
+          title: Trasmesso Il
+        description: |-
+          Istante di trasmissione dell'offerta, da confrontare con
+          FlexBallot.submission_deadline (RF-20).
+      approved_by:
+        range: string
+        annotations:
+          kind: field
+          title: Approvato Da
+          search_by: term
+      approved_at:
+        range: datetime
+        annotations:
+          kind: field
+          title: Approvato Il
+      auto_approved:
+        range: boolean
+        annotations:
+          kind: field
+          title: Approvazione Automatica
+      ballot:
+        range: FlexBallot
+        required: true
+        annotations:
+          kind: relation
+          name: ballot_bids
+          title: Ballot
+          icon: ballot
+          direction: parent
+          has_inverse: bids
+      awards:
+        range: BidAward
+        multivalued: true
+        annotations:
+          kind: relation
+          name: bid_awards
+          title: Esiti d'Asta
+          icon: bid
+          direction: child
+          has_inverse: bid
+      availability_declarations:
+        range: AvailabilityDeclaration
+        multivalued: true
+        annotations:
+          kind: relation
+          name: bid_availability
+          title: Dichiarazioni di Disponibilita'
+          icon: bid
+          direction: child
+          has_inverse: bid
+
+  BidAward:
+    in_subset:
+      - market_lane
+    class_uri: flex:BidAward
+    mixins:
+      - RecordedFact
+    annotations:
+      kind: asset
+      title: Esito d'Asta
+      icon: bid
+      subsection: "Awards"
+    description: |-
+      Esito d'asta per un bid: quantita' aggiudicata e prezzi riconosciuti,
+      per stadio (RF-21). L'esito preliminare e quello definitivo sono record
+      distinti - RecordedFact, mai aggiornati in loco - cosi' la sequenza degli
+      esiti resta ricostruibile. La riconciliazione con la proposta inviata
+      (RF-22) confronta `awarded_capacity` con `FlexBid.offered_capacity`;
+      riduzioni o annullamenti apportati dal DSO sono motivati in
+      `dso_adjustment_reason`. `resource` attribuisce l'esito alla singola
+      unita' ed e' obbligatorio: l'ordine di fornitura (FlexRequest) pende
+      dall'esito d'asta, e da qui raggiunge l'unita' e i suoi membri
+      (`resource` -> Aggregate.aggregates / AggregateMembership). E' il fatto
+      del DSO: una variazione della disponibilita' dichiarata dal BSP dopo il
+      bid non e' un BidAward ma un AvailabilityDeclaration (un solo scrittore
+      per fatto, RI-09); la risposta del DSO a quella dichiarazione, se c'e',
+      e' un nuovo record BidAward.
+    slots:
+      - id
+      - external_id
+    attributes:
+      bid:
+        range: FlexBid
+        required: true
+        annotations:
+          kind: relation
+          name: bid_awards
+          title: Bid
+          icon: bid
+          direction: parent
+          has_inverse: awards
+      resource:
+        range: FlexInterface
+        required: true
+        annotations:
+          kind: relation
+          name: award_resource
+          title: Unita'
+          icon: flex_interface
+          direction: parent
+      requests:
+        range: FlexRequest
+        multivalued: true
+        annotations:
+          kind: relation
+          name: award_requests
+          title: Ordini di Fornitura
+          icon: flex_request
+          direction: child
+          has_inverse: award
+      stage:
+        range: AwardStage
+        required: true
+        annotations:
+          kind: field
+          title: Stadio dell'Esito
+      awarded_capacity:
+        range: decimal
+        related_mappings:
+          - s4ener:Power
+        annotations:
+          kind: measure
+          title: Capacita' Aggiudicata
+          uom: KILOWATT
+      awarded_availability_price_eur:
+        range: decimal
+        annotations:
+          kind: measure
+          title: Prezzo di Disponibilita' Riconosciuto
+          uom: EURO_PER_KILOWATT_HOUR
+      awarded_utilisation_price_eur:
+        range: decimal
+        annotations:
+          kind: measure
+          title: Prezzo di Utilizzo Riconosciuto
+          uom: EURO_PER_KILOWATT_HOUR
+      dso_adjustment_reason:
+        range: string
+        annotations:
+          kind: field
+          title: Motivo della Rettifica DSO
+
+  AvailabilityDeclaration:
+    in_subset:
+      - market_lane
+    class_uri: flex:AvailabilityDeclaration
+    mixins:
+      - RecordedFact
+      - MarketWindow
+    annotations:
+      kind: asset
+      title: Dichiarazione di Disponibilita'
+      icon: bid
+      subsection: "Awards"
+    description: |-
+      Dichiarazione datata del BSP sulla capacita' effettivamente erogabile per
+      un bid su una finestra, quando fra l'invio del bid e l'ordine di fornitura
+      la disponibilita' reale cambia: un BESS si guasta, una risorsa membro
+      perde l'eleggibilita' o revoca l'adesione, una stima viene rivista.
+      Il bid (`offered_capacity`) e l'esito d'asta (`awarded_capacity`) NON si
+      aggiornano: il primo e' cio' che e' stato trasmesso, il secondo e' il
+      fatto del DSO. Questa classe e' il fatto del BSP, con il proprio scrittore
+      (RI-09), in sola aggiunta: una revisione e' un nuovo record con
+      `supersedes`.
+      La CAPACITA' IMPEGNATA di un bid alla data T e' una query, non uno slot:
+      l'ultima AvailabilityDeclaration valida a T e conosciuta alla data di
+      interrogazione; in sua assenza `awarded_capacity` dell'esito DEFINITIVE;
+      in assenza anche di questo, `offered_capacity` del bid. La verifica di
+      ammissibilita' di un ordine (FlexRequest.admissible) confronta
+      `requested_power_kw` con questa capacita'.
+      `affected_resources` nomina i membri che hanno causato la variazione; il
+      guasto in se' resta nella telemetria della graph lane (proprieta' di stato
+      operativo), qui sta solo la sua conseguenza di mercato. Una variazione
+      successiva all'aggiudicazione (`award` valorizzato) comporta anche una
+      nuova FlexNomination, che e' gia' un RecordedFact.
+    slots:
+      - id
+      - external_id
+    attributes:
+      bid:
+        range: FlexBid
+        required: true
+        annotations:
+          kind: relation
+          name: bid_availability
+          title: Bid
+          icon: bid
+          direction: parent
+          has_inverse: availability_declarations
+      award:
+        range: BidAward
+        annotations:
+          kind: relation
+          name: declaration_award
+          title: Esito d'Asta
+          icon: bid
+          direction: parent
+        description: |-
+          Esito d'asta in vigore al momento della dichiarazione, quando la
+          variazione avviene dopo l'aggiudicazione. Assente se la disponibilita'
+          cambia fra l'invio del bid e l'esito.
+      resource:
+        range: FlexInterface
+        required: true
+        annotations:
+          kind: relation
+          name: declaration_resource
+          title: Unita'
+          icon: flex_interface
+          direction: parent
+      available_capacity_kw:
+        range: decimal
+        required: true
+        annotations:
+          kind: measure
+          title: Capacita' Disponibile Dichiarata
+          uom: KILOWATT
+      cause:
+        range: AvailabilityChangeCause
+        required: true
+        annotations:
+          kind: field
+          title: Causa della Variazione
+      affected_resources:
+        range: FlexInterface
+        multivalued: true
+        annotations:
+          kind: relation
+          name: declaration_affected
+          title: Risorse Coinvolte
+          icon: flex_interface
+          direction: child
+      notified_to_dso_at:
+        range: datetime
+        annotations:
+          kind: field
+          title: Comunicata al DSO Il
+      dso_acknowledged_at:
+        range: datetime
+        annotations:
+          kind: field
+          title: Riscontrata dal DSO Il
+      notes:
+        range: string
+        annotations:
+          kind: field
+          title: Note
+
+  # ======================================================================
+  # 8. DISPATCH
+  # ======================================================================
+
+  FlexRequest:
+    in_subset:
+      - market_lane
+    class_uri: s4ener:FlexRequest
+    mixins:
+      - EffectivePeriod
+    annotations:
+      kind: asset
+      title: Richiesta di Flessibilita'
+      icon: flex_request
+      section: "Dispatch"
+    description: |-
+      s4ener:FlexRequest. E' l'ordine di fornitura del DSO: porta l'esito
+      d'asta a cui da' seguito (`award`), il quantitativo (`requested_power_kw`,
+      scalare in kW), le tempistiche (EffectivePeriod) e il tipo di potenza
+      (`power_type`) - i parametri che RF-28 chiede di estrarre e persistere.
+      L'ordine NON punta alla risorsa: un ordine reale arriva solo dopo che un
+      bid e' stato aggiudicato, quindi pende da BidAward e raggiunge l'unita' e
+      i suoi membri tramite `award.resource` (-> Aggregate.aggregates /
+      AggregateMembership).
+      La rilevazione e il riscontro di presa in carico sono datati da
+      `received_at` e `acknowledged_at` (RF-28, RF-29).
+      Due verifiche registrate, entrambe a fini di contestazione e nessuna
+      delle due condizione dell'obbligo di esecuzione:
+      - ammissibilita' rispetto a nomine, capacita' impegnata ed esclusioni
+        reciproche (RF-30): `admissible` / `admissibility_notes`;
+      - eleggibilita' alla data dell'ordine (RF-09): l'eleggibilita' puo'
+        cambiare fra l'abilitazione e l'ordine, quindi la query RF-09 viene
+        rieseguita alla ricezione con T_valid = `effective_period_start` e
+        T_known = `received_at`, e l'esito e' registrato in
+        `eligibility_verified_at` / `eligible_at_request` /
+        `ineligibility_reason`. Il confronto con la base di eleggibilita' del
+        bid e' `award.bid.enrollment` vs l'ultimo FlexEnrollment della risorsa.
+    slots:
+      - id
+      - external_id
+    attributes:
+      award:
+        range: BidAward
+        required: true
+        annotations:
+          kind: relation
+          name: award_requests
+          title: Esito d'Asta
+          icon: bid
+          direction: parent
+          has_inverse: requests
+      requested_power_kw:
+        range: decimal
+        required: true
+        related_mappings:
+          - s4ener:Power
+        annotations:
+          kind: measure
+          title: Potenza Richiesta
+          uom: KILOWATT
+      need_direction:
+        range: NeedDirection
+        annotations:
+          kind: field
+          title: Direzione del Bisogno
+      power_type:
+        range: PowerType
+        annotations:
+          kind: field
+          title: Tipo di Potenza
+      received_at:
+        range: datetime
+        related_mappings:
+          - s4ener:hasCreationTime
+        annotations:
+          kind: field
+          title: Ricevuto Il
+      acknowledged_at:
+        range: datetime
+        annotations:
+          kind: field
+          title: Presa in Carico Il
+      admissible:
+        range: boolean
+        annotations:
+          kind: field
+          title: Ammissibile
+      admissibility_notes:
+        range: string
+        annotations:
+          kind: field
+          title: Note di Ammissibilita'
+      eligibility_verified_at:
+        range: datetime
+        annotations:
+          kind: field
+          title: Eleggibilita' Verificata Il
+      eligible_at_request:
+        range: boolean
+        annotations:
+          kind: field
+          title: Eleggibile alla Data dell'Ordine
+      ineligibility_reason:
+        range: string
+        annotations:
+          kind: field
+          title: Motivo della Non Eleggibilita'
+
+  FlexOffer:
+    in_subset:
+      - market_lane
+    class_uri: s4ener:FlexOffer
+    mixins:
+      - EffectivePeriod
+    annotations:
+      kind: asset
+      title: Offerta di Flessibilita'
+      icon: flex_offer
+    description: |-
+      s4ener:FlexOffer. Mapping degli slot:
+        creation_time                -> s4ener:hasCreationTime
+        effective_period_start/_end  -> s4ener:hasEffectivePeriod (time:Interval)
+        produced_by                  -> s4ener:producedBy   (foaf:Agent | saref:Device)
+        recipient                    -> s4ener:hasRecipient (foaf:Agent | saref:Device)
+        includes                     -> s4ener:includes     (Origin: serie con usage/quantile/version)
+        relates_to_request           -> s4ener:relatesToRequest
+    slots:
+      - id
+      - external_id
+    attributes:
+      creation_time:
+        range: datetime
+        required: true
+        exact_mappings:
+          - s4ener:hasCreationTime
+        annotations:
+          kind: field
+          title: Data di Creazione
+      recipient:
+        range: string
+        close_mappings:
+          - s4ener:hasRecipient
+        annotations:
+          kind: field
+          title: Destinatario
+          search_by: term
+      produced_by:
+        range: FlexInterface
+        required: true
+        exact_mappings:
+          - s4ener:producedBy
+        annotations:
+          kind: relation
+          name: asset_offers
+          title: Prodotta Da
+          icon: flex_interface
+          direction: parent
+          has_inverse: offers
+      relates_to_request:
+        range: FlexRequest
+        exact_mappings:
+          - s4ener:relatesToRequest
+        annotations:
+          kind: relation
+          name: offer_request
+          title: Riferita alla Richiesta
+          icon: flex_request
+          direction: parent
+      includes:
+        range: Origin
+        multivalued: true
+        exact_mappings:
+          - s4ener:includes
+        annotations:
+          kind: relation
+          name: offer_series
+          title: Serie Incluse
+          icon: timeseries
+          direction: child
+
+  FlexInstruction:
+    in_subset:
+      - market_lane
+    class_uri: s4ener:FlexibilityInstruction
+    # Le istruzioni S2 tipizzate per control type; qui il tipo di controllo e'
+    # implicito nella serie di setpoint (time_series).
+    narrow_mappings:
+      - s4ener:PEBCInstruction
+      - s4ener:PPBCInstruction
+      - s4ener:OMBCInstruction
+      - s4ener:FRBCInstruction
+      - s4ener:DDBCInstruction
+    annotations:
+      kind: asset
+      title: Istruzione di Flessibilita'
+      icon: flex_instruction
+    description: |-
+      s4ener:FlexibilityInstruction. `relates_to_offer` e' il "comesFrom" del
+      diagramma e corrisponde a s4ener:relatesToOffer.
+      E' il comando di setpoint verso la risorsa, e porta i fatti della
+      storicizzazione analitica dell'attuazione (RF-37): destinatario,
+      contenuto (`time_series`), istante di emissione, esito (`status`) e
+      riscontro. `idempotency_key` rende rilevabile un re-invio del medesimo
+      comando (RF-35, RA-04); `expires_at` e' la scadenza oltre la quale il
+      comando non deve essere applicato (RF-35) - superata, lo stato diventa
+      EXPIRED. Un rifiuto per prevalenza delle funzioni locali (RF-36) e' un
+      record con status REJECTED e `rejection_reason` valorizzato, non una
+      cancellazione.
+    unique_keys:
+      instruction_idempotency:
+        unique_key_slots:
+          - idempotency_key
+    slots:
+      - id
+      - external_id
+    attributes:
+      execution_time:
+        range: datetime
+        exact_mappings:
+          - s4ener:hasExecutionTime
+        annotations:
+          kind: field
+          title: Istante di Esecuzione
+      issued_at:
+        range: datetime
+        close_mappings:
+          - s4ener:hasCreationTime
+        annotations:
+          kind: field
+          title: Emesso Il
+      expires_at:
+        range: datetime
+        annotations:
+          kind: field
+          title: Scade Il
+      acknowledged_at:
+        range: datetime
+        annotations:
+          kind: field
+          title: Riscontrato Il
+      idempotency_key:
+        range: string
+        annotations:
+          kind: field
+          title: Chiave di Idempotenza
+          search_by: hash
+      recipient:
+        range: string
+        close_mappings:
+          - s4ener:hasRecipient
+        annotations:
+          kind: field
+          title: Destinatario
+          search_by: term
+      status:
+        range: InstructionStatus
+        required: true
+        exact_mappings:
+          - s4ener:hasInstructionStatus
+        annotations:
+          kind: field
+          title: Stato
+      rejection_reason:
+        range: string
+        annotations:
+          kind: field
+          title: Motivo del Rifiuto
+      abnormal_condition:
+        range: boolean
+        exact_mappings:
+          - s4ener:abnormalCondition
+        annotations:
+          kind: field
+          title: Condizione Anomala
+      relates_to_offer:
+        range: FlexOffer
+        required: true
+        exact_mappings:
+          - s4ener:relatesToOffer
+        annotations:
+          kind: relation
+          name: instruction_offer
+          title: Proviene Dall'Offerta
+          icon: flex_offer
+          direction: parent
+      time_series:
+        range: Origin
+        close_mappings:
+          - s4ener:includes
+        related_mappings:
+          - s4ener:PowerPlan
+        annotations:
+          kind: relation
+          name: instruction_series
+          title: Serie di Setpoint
+          icon: timeseries
+          direction: child
+
+  # ======================================================================
+  # 9. NOMINA E CONSUNTIVAZIONE
+  #
+  # Le determinazioni che generano effetti economici: nomina della
+  # disponibilita', consuntivazione del servizio fornito, importi liquidati e
+  # redistribuzione. Tutte RecordedFact (RF-46: ricostruibili per l'intero arco
+  # delle contestazioni) e tutte citano SERIE (Origin) e ISTANZE di
+  # MarketProfile, mai valori copiati o stringhe di versione (RF-14, RF-07).
+  # ======================================================================
+
+  FlexNomination:
+    in_subset:
+      - market_lane
+    class_uri: flex:FlexNomination
+    mixins:
+      - RecordedFact
+      - MarketWindow
+    annotations:
+      kind: asset
+      title: Nomina di Disponibilita'
+      icon: flex_request
+      section: "Nomination & Settlement"
+    description: |-
+      Nomina della disponibilita' per un'unita' e una finestra: la potenza
+      nominata e' una SERIE (`nominated_power`, usage NOMINATED), non uno
+      scalare, con granularita' pari al periodo rilevante del profilo (RF-23,
+      RF-24). La baseline dichiarata contestualmente alla nomina cita la
+      MEDESIMA istanza interna di serie (`declared_baseline`, RF-27), non una
+      copia. `submitted_at` e `receipt_confirmed_at` datano l'invio entro il
+      termine e la verifica di corretta ricezione (RF-24).
+      La "nomina efficace" (RF-25) e' l'ultimo record CONFIRMED valido alla data
+      richiesta: in assenza di nuove comunicazioni resta efficace il record
+      precedente - la distinzione tra efficace e calcolata e' la query
+      RecordedFact, non uno slot.
+      La nomina per sotto-unita' (RF-26) e' una nomina la cui `resource` e'
+      un'unita' inclusa (AggregateInclusion): l'invariante "la somma delle
+      quantita' nominate per le unita' incluse non supera quella dell'unita'
+      contenitore" attraversa le lane e richiede una regola `sh:sparql`, come
+      annotato su AggregateInclusion.
+    slots:
+      - id
+      - external_id
+    attributes:
+      resource:
+        range: FlexInterface
+        required: true
+        annotations:
+          kind: relation
+          name: resource_nominations
+          title: Unita' Nominata
+          icon: flex_interface
+          direction: parent
+          has_inverse: nominations
+      market_profile:
+        range: MarketProfile
+        required: true
+        annotations:
+          kind: relation
+          name: nomination_profile
+          title: Profilo di Mercato
+          icon: competition
+          direction: parent
+      nominated_power:
+        range: Origin
+        required: true
+        related_mappings:
+          - s4ener:Power
+        annotations:
+          kind: relation
+          name: nomination_series
+          title: Serie della Potenza Nominata
+          icon: timeseries
+          direction: child
+      declared_baseline:
+        range: Origin
+        related_mappings:
+          - s4ener:BaseLine
+        annotations:
+          kind: relation
+          name: nomination_baseline
+          title: Baseline Dichiarata
+          icon: timeseries
+          direction: child
+      status:
+        range: NominationStatus
+        required: true
+        annotations:
+          kind: field
+          title: Stato
+      submitted_at:
+        range: datetime
+        annotations:
+          kind: field
+          title: Trasmessa Il
+      receipt_confirmed_at:
+        range: datetime
+        annotations:
+          kind: field
+          title: Ricezione Confermata Il
+
+  SettlementDetermination:
+    in_subset:
+      - market_lane
+    class_uri: flex:SettlementDetermination
+    mixins:
+      - RecordedFact
+      - MarketWindow
+    annotations:
+      kind: asset
+      title: Determinazione di Consuntivazione
+      icon: price
+      subsection: "Settlement"
+    description: |-
+      Determinazione del servizio fornito: differenza tra misura e baseline di
+      riferimento entro il limite dell'ordine, con la granularita' del periodo
+      rilevante e applicando le regole vigenti al momento dell'ordine (RF-38) -
+      per questo `market_profile` e' obbligatorio e punta all'ISTANZA del
+      profilo, non a una versione. Tre stadi (SettlementStage): SIMULATED e' la
+      verifica preventiva di sostenibilita' della baseline dichiarata, prima
+      dell'invio (RF-16, senza `request`); PRELIMINARY la determinazione
+      interna; RECONCILED quella riconciliata con i dati di misura ufficiali del
+      DSO, che prevalgono (RF-39) - stadi successivi sono record successivi, mai
+      aggiornamenti. La conformita' di fornitura per ordine e' registrata in
+      `delivery_conformant` / `nonconformity_reason`; gli indicatori cumulati di
+      affidabilita' (es. inadempimenti consecutivi, RF-40) sono derivati per
+      query su questi record, non stoccati.
+    slots:
+      - id
+      - external_id
+    attributes:
+      request:
+        range: FlexRequest
+        annotations:
+          kind: relation
+          name: settlement_request
+          title: Ordine di Fornitura
+          icon: flex_request
+          direction: parent
+        description: |-
+          Ordine consuntivato. La coerenza `request.award.resource == resource`
+          e' un vincolo `sh:`, non esprimibile in LinkML.
+      resource:
+        range: FlexInterface
+        required: true
+        annotations:
+          kind: relation
+          name: settlement_resource
+          title: Unita'
+          icon: flex_interface
+          direction: parent
+      market_profile:
+        range: MarketProfile
+        required: true
+        annotations:
+          kind: relation
+          name: settlement_profile
+          title: Profilo di Mercato Applicato
+          icon: competition
+          direction: parent
+      stage:
+        range: SettlementStage
+        required: true
+        annotations:
+          kind: field
+          title: Stadio
+      baseline:
+        range: Origin
+        related_mappings:
+          - s4ener:BaseLine
+        annotations:
+          kind: relation
+          name: settlement_baseline
+          title: Baseline di Riferimento
+          icon: timeseries
+          direction: child
+      measured:
+        range: Origin
+        related_mappings:
+          - s4ener:Measured
+        annotations:
+          kind: relation
+          name: settlement_measured
+          title: Serie Misurata
+          icon: timeseries
+          direction: child
+      delivered:
+        range: Origin
+        annotations:
+          kind: relation
+          name: settlement_delivered
+          title: Serie del Servizio Fornito
+          icon: timeseries
+          direction: child
+      delivered_energy_kwh:
+        range: decimal
+        related_mappings:
+          - s4ener:Energy
+        annotations:
+          kind: measure
+          title: Energia del Servizio Fornito
+          uom: KILOWATT_HOUR
+      economic_correction_eur:
+        range: decimal
+        annotations:
+          kind: measure
+          title: Correttivo Economico
+          uom: EURO
+      delivery_conformant:
+        range: boolean
+        annotations:
+          kind: field
+          title: Fornitura Conforme
+      nonconformity_reason:
+        range: string
+        annotations:
+          kind: field
+          title: Motivo della Non Conformita'
+
+  SettledAmount:
+    in_subset:
+      - market_lane
+    class_uri: flex:SettledAmount
+    mixins:
+      - RecordedFact
+      - MarketWindow
+    annotations:
+      kind: asset
+      title: Importo Liquidato
+      icon: price
+      subsection: "Settlement"
+    description: |-
+      Importo economico effettivamente liquidato per unita' e periodo, distinto
+      dal valore stimato o atteso (RF-42): i due stanno in slot separati e
+      l'atteso non viene mai sovrascritto dal liquidato. La riconciliazione tra
+      atteso e liquidato (RF-43) e' il confronto dei due slot, con l'attribuzione
+      causale dello scostamento in `variance_cause`. `determination` collega
+      l'importo alla determinazione di consuntivazione da cui deriva;
+      `external_id` porta il riferimento del documento contabile del DSO.
+    slots:
+      - id
+      - external_id
+    attributes:
+      resource:
+        range: FlexInterface
+        required: true
+        annotations:
+          kind: relation
+          name: amount_resource
+          title: Unita'
+          icon: flex_interface
+          direction: parent
+      expected_amount_eur:
+        range: decimal
+        annotations:
+          kind: measure
+          title: Corrispettivo Atteso
+          uom: EURO
+      settled_amount_eur:
+        range: decimal
+        required: true
+        annotations:
+          kind: measure
+          title: Corrispettivo Liquidato
+          uom: EURO
+      variance_cause:
+        range: string
+        annotations:
+          kind: field
+          title: Causa dello Scostamento
+      determination:
+        range: SettlementDetermination
+        annotations:
+          kind: relation
+          name: amount_determination
+          title: Determinazione di Consuntivazione
+          icon: price
+          direction: parent
+      shares:
+        range: RedistributionShare
+        multivalued: true
+        annotations:
+          kind: relation
+          name: amount_shares
+          title: Quote di Redistribuzione
+          icon: price
+          direction: child
+          has_inverse: settled_amount
+
+  RedistributionShare:
+    in_subset:
+      - market_lane
+    class_uri: flex:RedistributionShare
+    mixins:
+      - RecordedFact
+    annotations:
+      kind: asset
+      title: Quota di Redistribuzione
+      icon: price
+      subsection: "Settlement"
+    description: |-
+      Quota di un importo liquidato ripartita al titolare di una risorsa, in
+      proporzione al contributo effettivo erogato e secondo regole di riparto
+      configurabili (RF-44): `contribution_kwh` e' il contributo che giustifica
+      la quota, `allocation_rule_ref` la versione della regola di riparto
+      applicata - cosi' la ripartizione resta ricostruibile (RF-46).
+    slots:
+      - id
+    attributes:
+      settled_amount:
+        range: SettledAmount
+        required: true
+        annotations:
+          kind: relation
+          name: amount_shares
+          title: Importo Liquidato
+          icon: price
+          direction: parent
+          has_inverse: shares
+      beneficiary_resource:
+        range: FlexInterface
+        required: true
+        annotations:
+          kind: relation
+          name: share_beneficiary
+          title: Risorsa Beneficiaria
+          icon: flex_interface
+          direction: parent
+      amount_eur:
+        range: decimal
+        required: true
+        annotations:
+          kind: measure
+          title: Quota Liquidata
+          uom: EURO
+      contribution_kwh:
+        range: decimal
+        annotations:
+          kind: measure
+          title: Contributo Erogato
+          uom: KILOWATT_HOUR
+      allocation_rule_ref:
+        range: string
+        annotations:
+          kind: field
+          title: Regola di Riparto Applicata
+          search_by: term

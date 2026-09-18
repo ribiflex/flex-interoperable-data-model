@@ -1,0 +1,167 @@
+id: https://example.org/flexibility/dataset
+name: flexibility-dataset
+title: Flexibility dataset container
+description: |-
+  Contenitore di serializzazione per le istanze di
+  linkml/flexibility_schema.linkml.yaml.
+
+  Lo schema di dominio non ha una classe radice (`tree_root`): ogni classe e'
+  identificata da `id` e i riferimenti fra istanze sono per identificatore,
+  non per annidamento. Questo modulo aggiunge il solo contenitore
+  `FlexibilityGraph`, una lista per tipo concreto, cosi' che un grafo di
+  esempio sia un singolo documento YAML validabile e convertibile in RDF.
+  Non aggiunge ne' vincoli ne' semantica: FlexibilityGraph non ha class_uri di
+  dominio e in RDF resta un nodo contenitore.
+
+  Uso (dalla radice del repo):
+    linkml-validate -s linkml/flexibility_dataset.linkml.yaml \
+                    -C FlexibilityGraph examples/example.yaml
+
+  Conversione a Turtle: linkml-convert risolve gli import relativi rispetto
+  alla CWD e non alla directory dello schema, quindi va lanciato da linkml/:
+    cd linkml && linkml-convert -s flexibility_dataset.linkml.yaml \
+                    -C FlexibilityGraph -t ttl \
+                    -o ../examples/example.ttl ../examples/example.yaml
+
+# Le prefisse sono ridichiarate identiche a quelle di
+# flexibility_schema.linkml.yaml: senza di esse i `class_uri` dello schema
+# importato (s4ener:TimeSeries, saref:Device, ...) restano non espansi
+# nell'RDF emesso da linkml-convert.
+prefixes:
+  linkml: https://w3id.org/linkml/
+  flex: https://example.org/flexibility/
+  brainwatt: https://example.org/brainwatt/
+  brick: https://example.org/brick
+  s4bldg: https://saref.etsi.org/saref4bldg/
+  s4ener: https://saref.etsi.org/saref4ener/
+  saref: https://saref.etsi.org/core/
+  om: http://www.ontology-of-units-of-measure.org/resource/om-2/
+  foaf: http://xmlns.com/foaf/0.1/
+  time: http://www.w3.org/2006/time#
+  xsd: http://www.w3.org/2001/XMLSchema#
+
+default_prefix: flex
+default_range: string
+
+imports:
+  - linkml:types
+  - flexibility_schema.linkml
+
+classes:
+
+  FlexibilityGraph:
+    tree_root: true
+    description: |-
+      Radice di serializzazione: una lista per tipo concreto. Le liste sono
+      `inlined_as_list`, quindi ogni istanza e' definita una sola volta nel
+      documento; ogni altro riferimento a quella istanza e' il suo `id`.
+    attributes:
+      uvas:
+        range: FlexUva
+        multivalued: true
+        inlined_as_list: true
+      pods:
+        range: FlexPod
+        multivalued: true
+        inlined_as_list: true
+      pvs:
+        range: FlexPv
+        multivalued: true
+        inlined_as_list: true
+      evs:
+        range: FlexEvcs
+        multivalued: true
+        inlined_as_list: true
+      loads:
+        range: FlexLoad
+        multivalued: true
+        inlined_as_list: true
+      substations:
+        range: ElectricalSubstation
+        multivalued: true
+        inlined_as_list: true
+      properties:
+        range: Property
+        multivalued: true
+        inlined_as_list: true
+      origins:
+        range: Origin
+        multivalued: true
+        inlined_as_list: true
+      market_profiles:
+        range: MarketProfile
+        multivalued: true
+        inlined_as_list: true
+      enrollments:
+        range: FlexEnrollment
+        multivalued: true
+        inlined_as_list: true
+      consents:
+        range: EndUserConsent
+        multivalued: true
+        inlined_as_list: true
+      memberships:
+        range: AggregateMembership
+        multivalued: true
+        inlined_as_list: true
+      inclusions:
+        range: AggregateInclusion
+        multivalued: true
+        inlined_as_list: true
+      perimeters:
+        range: GridPerimeter
+        multivalued: true
+        inlined_as_list: true
+      meterings:
+        range: MeteringInfrastructure
+        multivalued: true
+        inlined_as_list: true
+      external_identifiers:
+        range: ExternalIdentifier
+        multivalued: true
+        inlined_as_list: true
+      # -- corsia di mercato e dispacciamento --------------------------------
+      # ballots e bids arrivano annidati sotto competitions (inlined_as_list
+      # nello schema); awards e availability_declarations, invece, sono liste
+      # proprie perche' BidAward e AvailabilityDeclaration sono RecordedFact
+      # riferiti per id.
+      competitions:
+        range: FlexCompetition
+        multivalued: true
+        inlined_as_list: true
+      awards:
+        range: BidAward
+        multivalued: true
+        inlined_as_list: true
+      availability_declarations:
+        range: AvailabilityDeclaration
+        multivalued: true
+        inlined_as_list: true
+      requests:
+        range: FlexRequest
+        multivalued: true
+        inlined_as_list: true
+      offers:
+        range: FlexOffer
+        multivalued: true
+        inlined_as_list: true
+      instructions:
+        range: FlexInstruction
+        multivalued: true
+        inlined_as_list: true
+      nominations:
+        range: FlexNomination
+        multivalued: true
+        inlined_as_list: true
+      settlements:
+        range: SettlementDetermination
+        multivalued: true
+        inlined_as_list: true
+      settled_amounts:
+        range: SettledAmount
+        multivalued: true
+        inlined_as_list: true
+      redistribution_shares:
+        range: RedistributionShare
+        multivalued: true
+        inlined_as_list: true
