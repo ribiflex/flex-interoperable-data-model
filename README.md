@@ -2,16 +2,16 @@
 
 Definizione del modello dati semantico per l'interoperabilità tra i diversi sistemi in ambito di flessibilità energetica per il progetto MASE RIBIFLEX.
 
-Il repository contiene il metamodello del dominio Flessibilità, scritto in [LinkML](https://linkml.io), e i casi d'uso che lo esercitano. Il modello descrive le entità scambiate fra BSP (Balancing Service Provider), DSO e piattaforme di mercato locale: risorse flessibili e loro aggregazione in UVA, grandezze e serie temporali, abilitazione delle risorse, ciclo di mercato (competizione, bid, esito d'asta, ordine, offerta, istruzione di dispacciamento) e consuntivazione. La continuità semantica con SAREF / SAREF4ENER è dichiarata tramite `class_uri` e mapping.
+Questo repository contiene il metamodello del dominio di flessibilità energetica, scritto in [LinkML](https://linkml.io), e come si integra con i casi d'uso relativi. Il modello descrive le entità scambiate fra BSP (Balancing Service Provider), DSO e piattaforme di mercato locale: risorse flessibili e loro aggregazione in UVA, grandezze e serie temporali, abilitazione delle risorse, ciclo di mercato (competizione, bid, esito d'asta, ordine, offerta, istruzione di dispacciamento) e consuntivazione. La continuità semantica con gli standard europei (SAREF/SAREF4ENER) è dichiarata tramite `class_uri` e mapping.
 
 ## Contenuto del repository
 
 | Percorso | Contenuto |
 |---|---|
-| `schema/flexibility_schema.linkml.yaml` | Schema di dominio (v5.5.1): prefissi, subset di persistenza, tipi, slot globali, 22 enum e 80 classi. |
-| `schema/flexibility_dataset.linkml.yaml` | Contenitore di serializzazione `FlexibilityGraph`: importa lo schema di dominio e aggiunge la classe radice con una lista per tipo concreto, così che una configurazione sia un unico documento YAML validabile e convertibile in RDF. |
+| `schema/flexibility_schema.linkml.yaml` | Metamodello di dominio (v5.5.1). |
+| `schema/flexibility_dataset.linkml.yaml` | Contenitore di serializzazione `FlexibilityGraph`: importa il metamodello ed aggiunge la classe radice con una lista per tipo concreto, così che una configurazione sia un unico documento YAML validabile e convertibile in RDF. |
 | `docs/schema-documentation.md` | Documentazione dello schema: struttura del file, i cinque livelli del modello, e guida alla scrittura di una configurazione YAML. |
-| `use_cases/uc_01/` | Caso d'uso UC-01, controllo di potenza delle EVCS da parte del BSP su OCPP e CIR-RO: scheda, istanze YAML e resa RDF. Vedi il [README del caso d'uso](use_cases/uc_01/README.md). |
+| `use_cases/uc_01/` | Caso d'uso UC-01, controllo di potenza delle EVCS da parte del BSP su OCPP e CIR-RO: scheda, istanze YAML e traduzione ontologica in formato Turtle. Vedi il [README del caso d'uso](use_cases/uc_01/README.md). |
 | `LICENSE` | Licenza del repository. |
 
 ## Avvio rapido

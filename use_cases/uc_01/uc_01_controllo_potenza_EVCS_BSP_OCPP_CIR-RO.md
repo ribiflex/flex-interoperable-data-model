@@ -140,16 +140,17 @@ sequenceDiagram
 
 ### 3.2 Riferimenti
 
-| Rif. | Documento |
-|---|---|
-| R1 | `schema/flexibility_schema_linkml.yaml` |
-| R2 | `use_cases/uc_01/uc_01_instance_graph.yaml`, `use_cases/uc_01/uc_01_instance_actuation.yaml` |
-| R3 | `use_cases/uc_01/uc_01_instance_onto.ttl` |
-| R4 | CEI 0-21 Allegato X, revisione CEI CT316 del 08-05-2026 |
-| R5 | CEI PAS 57-127:2025-10, Sezione 7 |
-| R6 | OCPP 1.6 e 2.0.1 |
-| R7 | SAREF4ENER, ETSI TS 103 410-1 v2.1.1 |
-| R8 | IEC 62559-2, SGAM |
+Documentazione:
+* File di configurazione:
+  * `schema/flexibility_schema_linkml.yaml`
+  * `use_cases/uc_01/uc_01_instance_graph.yaml`
+  * `use_cases/uc_01/uc_01_instance_actuation.yaml`
+  * `use_cases/uc_01/uc_01_instance_onto.ttl`
+* CEI 0-21 Allegato X, revisione CEI CT316 del 08-05-2026
+* CEI PAS 57-127:2025-10, Sezione 7
+* OCPP 1.6 e 2.0.1
+* SAREF4ENER, ETSI TS 103 410-1 v2.1.1
+* IEC 62559-2, SGAM
 
 ---
 
