@@ -1,12 +1,8 @@
 # ---------------------------------------------------------------------------
-# UC-02 - Controllo di potenza delle EVCS da parte del BSP su OCPP e CIR-RO
-# Estensione di examples/example.yaml (schema v5.5.1).
+# UC-01 - Controllo di potenza delle EVCS da parte del BSP su OCPP e CIR-RO
 # ---------------------------------------------------------------------------
-# Divisione fra i due file: example.yaml porta la corsia di grafo (topologia,
-# inviluppi di modulazione, grandezze osservabili e serie di riscontro);
-# questo file porta la corsia di mercato e le serie di setpoint.
 #
-# Le due infrastrutture di ricarica, come dimensionate in example.yaml:
+# Le due infrastrutture di ricarica:
 #
 #   EVCS-RUBIERA-A   OCPP     2 EVSE trifase da 22 kW, stazione 44 kW
 #                             setpoint ammesso in [8,4; 44,0], 24 punti

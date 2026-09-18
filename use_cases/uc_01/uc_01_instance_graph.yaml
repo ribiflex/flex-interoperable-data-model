@@ -1,0 +1,1578 @@
+# ---------------------------------------------------------------------------
+# Istanziazione di schema/flexibility_schema.linkml.yaml (v5.5.1)
+# ---------------------------------------------------------------------------
+# Topologia di rete -> asset, un solo aggregato:
+#   Cabina Primaria Reggio Emilia Nord
+#     -> Feeder 4
+#          -> UVA Rubiera-02
+#               -> POD Magazzino Logistico Rubiera (POD-RUBIERA-A)
+#                    -> Colonnina AC OCPP, 2 EVSE da 6 kW ciascuno
+#                    -> Cella frigorifera (FlexLoad)
+#                    -> FV di copertura (FlexPv)
+#               -> POD Stabilimento Produttivo Rubiera (POD-RUBIERA-B)
+#                    -> Colonnina AC CIR/RO, 2 EVSE da 22 kW ciascuno
+#                    -> Linea aria compressa (FlexLoad)
+#                    -> FV di copertura (FlexPv)
+#
+# Scope volutamente ridotto alla topologia, agli asset, alle loro misure
+# (Property/Origin) e all'abilitazione (MarketProfile / FlexEnrollment /
+# EndUserConsent / AggregateMembership): non replica qui il ciclo di mercato
+# completo (competizione -> ballot -> bid -> esito -> ordine -> offerta ->
+# istruzione -> nomina -> consuntivazione), gia' dimostrato altrove nella
+# storia dello schema.
+#
+# Punti di modellazione da notare:
+#
+# 1. UN TIPO PER TECNOLOGIA, aggregazione a tre salti. FlexPod, FlexEvcs,
+#    FlexLoad e FlexPv implementano FlexInterface direttamente; l'UVA li
+#    aggrega tutti allo stesso livello (non tramite i POD, che sono a loro
+#    volta risorse flessibili e non contenitori topologici puri).
+#
+# 2. LA CABINA PRIMARIA E' UN ASSET, NON SOLO UN PERIMETRO. GridPerimeter
+#    (perimeter_type: PRIMARY_SUBSTATION) resta il soggetto della domanda di
+#    flessibilita' attesa (RF-12) e dell'eleggibilita' (RF-08/RF-09); la sua
+#    controparte fisica e' un'istanza di ElectricalSubstation, riferita da
+#    `GridPerimeter.substation`.
+#
+# 3. TOPOLOGIA EVSE INDIPENDENTE DAL LIVELLO DI CONTROLLO. La colonnina OCPP
+#    (control_granularity: EVSE) e quella CIR/RO (control_granularity:
+#    STATION) sono entrambe decomposte nei loro 2 EVSE: la topologia fisica
+#    e' un fatto, non una proiezione del canale di comando. Sotto il CIR la
+#    telemetria di sessione dei singoli EVSE non e' pero' osservabile dal RO,
+#    quindi i loro attributi di misura (`session_power`, `operational_state`,
+#    `ev_state_of_charge`, ...) restano senza Property associata: solo le
+#    grandezze aggregate di stazione (`session_power`, `standby_state`) hanno
+#    una serie. Vedi le descrizioni di FlexEvcs e Evse nello schema.
+#
+# 4. LA SERIE E' L'ORIGIN, L'ABILITAZIONE E' UN RECORD DATATO - stesse regole
+#    del resto dello schema: ogni Property ha almeno un Origin che ne porta
+#    `topic`/`series_key`, e ogni risorsa (piu' l'UVA) ha un FlexEnrollment
+#    QUALIFIED che ne autorizza la partecipazione secondo MarketProfile
+#    ARETI-2026-B; AggregateMembership registra la composizione autoritativa
+#    dell'UVA.
+#
+# I riferimenti fra istanze sono per `id`: ogni istanza e' definita una sola
+# volta, nella lista del proprio tipo. La classe radice e' il contenitore di
+# serializzazione FlexibilityGraph, in linkml/flexibility_dataset.linkml.yaml.
+#
+
+# ---- Cabina primaria (asset fisico) ----------------------------------------
+substations:
+  - id: flex:asset/CP-REGGIO-NORD
+    name: Cabina Primaria Reggio Emilia Nord
+    creation_date: "2005-04-01T00:00:00+02:00"
+    code: CP-REGGIO-NORD
+    produced_active_energy: flex:prop/CP-REGGIO-NORD/produced_active_energy
+    imported_active_energy: flex:prop/CP-REGGIO-NORD/imported_active_energy
+    exported_active_energy: flex:prop/CP-REGGIO-NORD/exported_active_energy
+    ambient_temperature: flex:prop/CP-REGGIO-NORD/ambient_temperature
+    # Gerarchia fisica (Asset.parent/child, non il parent_perimeter dedicato
+    # sotto): la cabina primaria contiene il feeder.
+    child:
+      - flex:perimeter/CP-REGGIO-NORD/F4
+
+# ---- Perimetri di rete (RF-08, RF-09, RF-12) -------------------------------
+perimeters:
+  - id: flex:perimeter/CP-REGGIO-NORD
+    name: Cabina Primaria Reggio Emilia Nord
+    creation_date: "2005-04-01T00:00:00+02:00"
+    external_id: EDIS-CP-3391
+    perimeter_type: PRIMARY_SUBSTATION
+    dso_name: E-Distribuzione
+    substation: flex:asset/CP-REGGIO-NORD
+    flexibility_demand: flex:prop/CP-REGGIO-NORD/flexibility_demand
+
+  - id: flex:perimeter/CP-REGGIO-NORD/F4
+    name: Cabina Primaria Reggio Emilia Nord - Feeder 4
+    creation_date: "2005-04-01T00:00:00+02:00"
+    external_id: EDIS-CP-3391-F4
+    perimeter_type: FEEDER
+    dso_name: E-Distribuzione
+    parent_perimeter: flex:perimeter/CP-REGGIO-NORD
+    # Gerarchia fisica: il feeder e' contenuto nella cabina primaria e
+    # contiene entrambi i POD. Relazione distinta da `parent_perimeter`
+    # sopra, che e' la sola nesting di perimetro (RF-08/RF-09).
+    parent: flex:asset/CP-REGGIO-NORD
+    child:
+      - flex:asset/POD-RUBIERA-A
+      - flex:asset/POD-RUBIERA-B
+
+# ---- L'unita' di aggregazione ---------------------------------------------
+uvas:
+  - id: flex:node/UVA-RUBIERA-02
+    name: UVA Rubiera-02
+    creation_date: "2026-02-10T00:00:00+01:00"
+    code: UVA-RUBIERA-02
+    external_id: PICLO-UVA-5210
+    aggregate_type: UVA
+    grid_connection_point: Cabina Primaria Reggio Emilia Nord - Feeder 4
+    version: 1
+    qualification_status: QUALIFIED
+    need_direction: EXPORT
+    # Composizione: proiezione corrente. Il range di `aggregates` e'
+    # FlexInterface, quindi qui entrano le risorse stesse: entrambi i POD e,
+    # sotto ciascuno, la sua colonnina, il suo carico e il suo FV. La
+    # composizione autoritativa e datata e' in `memberships`, in fondo al file.
+    aggregates:
+      - flex:asset/POD-RUBIERA-A
+      - flex:asset/POD-RUBIERA-B
+      - flex:asset/EVCS-RUBIERA-A
+      - flex:asset/EVCS-RUBIERA-B
+      - flex:asset/LOAD-RUBIERA-A
+      - flex:asset/LOAD-RUBIERA-B
+      - flex:asset/PV-RUBIERA-A
+      - flex:asset/PV-RUBIERA-B
+    baseline_power: flex:prop/UVA-RUBIERA-02/baseline_power
+    estimated_upflex: flex:prop/UVA-RUBIERA-02/estimated_upflex
+    actual_upflex: flex:prop/UVA-RUBIERA-02/actual_upflex
+    estimated_downflex: flex:prop/UVA-RUBIERA-02/estimated_downflex
+    estimated_flex_energy: flex:prop/UVA-RUBIERA-02/estimated_flex_energy
+    capabilities:
+      - id: flex:cap/UVA-RUBIERA-02/ACTIVE-EXPORT
+        name: Modulazione della produzione FV in salita
+        power_type: ACTIVE
+        direction: EXPORT
+        min_power: 30.0
+        max_power: 390.0
+        ramp_rate_kw_per_min: 80.0
+        response_time: PT20S
+        min_modulation_duration: PT15M
+        max_modulation_duration: PT4H
+        recovery_period: PT1H
+        resource: flex:node/UVA-RUBIERA-02
+      - id: flex:cap/UVA-RUBIERA-02/ACTIVE-IMPORT
+        name: Riduzione del prelievo aggregata
+        power_type: ACTIVE
+        direction: IMPORT
+        min_power: 90.0
+        max_power: 460.0
+        ramp_rate_kw_per_min: 70.0
+        response_time: PT1M
+        min_modulation_duration: PT15M
+        max_modulation_duration: PT2H
+        recovery_period: PT2H
+        resource: flex:node/UVA-RUBIERA-02
+
+# ---- 2 POD ------------------------------------------------------------------
+pods:
+  - id: flex:asset/POD-RUBIERA-A
+    name: POD Magazzino Logistico Rubiera
+    creation_date: "2022-03-10T00:00:00+01:00"
+    code: POD-RUBIERA-A
+    external_id: IT001E00312890
+    serial_number: MTR-RUB-A-01
+    customer_type: Industriale BT/MT
+    provider: E-Distribuzione
+    served_area: Magazzino Logistico Rubiera
+    rated_power: 300
+    nominal_voltage: "15000"
+    qualification_status: QUALIFIED
+    # Gerarchia fisica: il POD e' a valle del feeder e contiene la sua
+    # colonnina, il suo carico e il suo FV.
+    parent: flex:perimeter/CP-REGGIO-NORD/F4
+    child:
+      - flex:asset/EVCS-RUBIERA-A
+      - flex:asset/LOAD-RUBIERA-A
+      - flex:asset/PV-RUBIERA-A
+    aggregated_in:
+      - flex:node/UVA-RUBIERA-02
+    active_power: flex:prop/POD-RUBIERA-A/active_power
+    imported_active_energy: flex:prop/POD-RUBIERA-A/imported_active_energy
+    zone_price: flex:prop/POD-RUBIERA-A/zone_price
+    baseline_power: flex:prop/POD-RUBIERA-A/baseline_power
+    estimated_downflex: flex:prop/POD-RUBIERA-A/estimated_downflex
+    capabilities:
+      - id: flex:cap/POD-RUBIERA-A/ACTIVE-IMPORT
+        name: Riduzione del prelievo (illuminazione, HVAC uffici)
+        power_type: ACTIVE
+        direction: IMPORT
+        min_power: 20.0
+        max_power: 100.0
+        ramp_rate_kw_per_min: 20.0
+        response_time: PT1M
+        min_modulation_duration: PT15M
+        max_modulation_duration: PT2H
+        resource: flex:asset/POD-RUBIERA-A
+
+  - id: flex:asset/POD-RUBIERA-B
+    name: POD Stabilimento Produttivo Rubiera
+    creation_date: "2019-06-01T00:00:00+02:00"
+    code: POD-RUBIERA-B
+    external_id: IT001E00298475
+    serial_number: MTR-RUB-B-01
+    customer_type: Industriale MT
+    provider: E-Distribuzione
+    served_area: Stabilimento Produttivo Rubiera
+    rated_power: 550
+    nominal_voltage: "15000"
+    qualification_status: QUALIFIED
+    # Gerarchia fisica: il POD e' a valle del feeder e contiene la sua
+    # colonnina, il suo carico e il suo FV.
+    parent: flex:perimeter/CP-REGGIO-NORD/F4
+    child:
+      - flex:asset/EVCS-RUBIERA-B
+      - flex:asset/LOAD-RUBIERA-B
+      - flex:asset/PV-RUBIERA-B
+    aggregated_in:
+      - flex:node/UVA-RUBIERA-02
+    active_power: flex:prop/POD-RUBIERA-B/active_power
+    reactive_power: flex:prop/POD-RUBIERA-B/reactive_power
+    imported_active_energy: flex:prop/POD-RUBIERA-B/imported_active_energy
+    zone_price: flex:prop/POD-RUBIERA-B/zone_price
+    baseline_power: flex:prop/POD-RUBIERA-B/baseline_power
+    estimated_downflex: flex:prop/POD-RUBIERA-B/estimated_downflex
+    capabilities:
+      - id: flex:cap/POD-RUBIERA-B/ACTIVE-IMPORT
+        name: Riduzione del prelievo (linee di produzione non critiche)
+        power_type: ACTIVE
+        direction: IMPORT
+        min_power: 40.0
+        max_power: 220.0
+        ramp_rate_kw_per_min: 40.0
+        response_time: PT1M
+        min_modulation_duration: PT15M
+        max_modulation_duration: PT2H
+        resource: flex:asset/POD-RUBIERA-B
+
+# ---- 2 impianti fotovoltaici (uno per POD) ---------------------------------
+pvs:
+  - id: flex:asset/PV-RUBIERA-A
+    name: FV Tetto Magazzino Rubiera
+    creation_date: "2023-05-12T00:00:00+02:00"
+    code: PV-RUBIERA-A
+    serial_number: INV-HUA-RUB-A-01
+    nominal_power: 160
+    served_area: Copertura Magazzino Logistico
+    commissioning_date: "2023-06-01"
+    qualification_status: QUALIFIED
+    parent: flex:asset/POD-RUBIERA-A
+    aggregated_in:
+      - flex:node/UVA-RUBIERA-02
+    produced_active_power: flex:prop/PV-RUBIERA-A/produced_active_power
+    produced_active_energy: flex:prop/PV-RUBIERA-A/produced_active_energy
+    estimated_upflex: flex:prop/PV-RUBIERA-A/estimated_upflex
+    capabilities:
+      - id: flex:cap/PV-RUBIERA-A/ACTIVE-EXPORT
+        name: Modulazione della produzione
+        power_type: ACTIVE
+        direction: EXPORT
+        min_power: 10.0
+        max_power: 160.0
+        ramp_rate_kw_per_min: 80.0
+        response_time: PT10S
+        resource: flex:asset/PV-RUBIERA-A
+
+  - id: flex:asset/PV-RUBIERA-B
+    name: FV Tetto Stabilimento Rubiera
+    creation_date: "2020-11-03T00:00:00+01:00"
+    code: PV-RUBIERA-B
+    serial_number: INV-HUA-RUB-B-01
+    nominal_power: 230
+    served_area: Copertura Stabilimento Produttivo
+    commissioning_date: "2020-12-01"
+    qualification_status: QUALIFIED
+    parent: flex:asset/POD-RUBIERA-B
+    aggregated_in:
+      - flex:node/UVA-RUBIERA-02
+    produced_active_power: flex:prop/PV-RUBIERA-B/produced_active_power
+    produced_active_energy: flex:prop/PV-RUBIERA-B/produced_active_energy
+    estimated_upflex: flex:prop/PV-RUBIERA-B/estimated_upflex
+    capabilities:
+      - id: flex:cap/PV-RUBIERA-B/ACTIVE-EXPORT
+        name: Modulazione della produzione
+        power_type: ACTIVE
+        direction: EXPORT
+        min_power: 15.0
+        max_power: 230.0
+        ramp_rate_kw_per_min: 110.0
+        response_time: PT10S
+        resource: flex:asset/PV-RUBIERA-B
+
+# ---- 2 utenze elettriche flessibili (una per POD) --------------------------
+loads:
+  - id: flex:asset/LOAD-RUBIERA-A
+    name: Cella Frigorifera Magazzino Rubiera
+    creation_date: "2022-03-10T00:00:00+01:00"
+    code: LOAD-RUBIERA-A
+    nominal_power: 90
+    qualification_status: QUALIFIED
+    parent: flex:asset/POD-RUBIERA-A
+    aggregated_in:
+      - flex:node/UVA-RUBIERA-02
+    active_power: flex:prop/LOAD-RUBIERA-A/active_power
+    estimated_downflex: flex:prop/LOAD-RUBIERA-A/estimated_downflex
+    capabilities:
+      - id: flex:cap/LOAD-RUBIERA-A/ACTIVE-IMPORT
+        name: Differimento dei cicli di compressione (inerzia termica cella)
+        power_type: ACTIVE
+        direction: IMPORT
+        min_power: 10.0
+        max_power: 40.0
+        ramp_rate_kw_per_min: 15.0
+        response_time: PT2M
+        min_modulation_duration: PT30M
+        max_modulation_duration: PT2H
+        recovery_period: PT1H
+        resource: flex:asset/LOAD-RUBIERA-A
+
+  - id: flex:asset/LOAD-RUBIERA-B
+    name: Linea Aria Compressa Stabilimento Rubiera
+    creation_date: "2019-06-01T00:00:00+02:00"
+    code: LOAD-RUBIERA-B
+    nominal_power: 140
+    qualification_status: QUALIFIED
+    parent: flex:asset/POD-RUBIERA-B
+    aggregated_in:
+      - flex:node/UVA-RUBIERA-02
+    active_power: flex:prop/LOAD-RUBIERA-B/active_power
+    estimated_downflex: flex:prop/LOAD-RUBIERA-B/estimated_downflex
+    capabilities:
+      - id: flex:cap/LOAD-RUBIERA-B/ACTIVE-IMPORT
+        name: Riduzione del set-point dei compressori d'aria
+        power_type: ACTIVE
+        direction: IMPORT
+        min_power: 15.0
+        max_power: 60.0
+        ramp_rate_kw_per_min: 20.0
+        response_time: PT1M
+        min_modulation_duration: PT15M
+        max_modulation_duration: PT1H
+        recovery_period: PT30M
+        resource: flex:asset/LOAD-RUBIERA-B
+
+# ---- 2 punti di ricarica (uno per POD), stesso vocabolario protocollo ------
+# EVCS-RUBIERA-A: OCPP, control_granularity EVSE, 2 EVSE trifase da 22 kW
+# indirizzabili individualmente, stazione 44 kW.
+# EVCS-RUBIERA-B: CIR CEI PAS 57-127, control_granularity STATION, 1 EVSE
+# monofase da 7,4 kW. La topologia dell'EVSE e' comunque nota e modellata (vedi
+# la nota 3 in testa al file); il RO non ne osserva pero' la telemetria di
+# sessione, che percio' non ha Property associata sul singolo EVSE - solo la
+# stazione porta le grandezze osservabili.
+# Le due stazioni portano anche `power_limit`, e EVCS-RUBIERA-B `control_mode_state`
+# e `available_power`: sono il riscontro sull'asset di cio' che una
+# FlexInstruction ha ordinato. Le serie di setpoint corrispondenti stanno in
+# example_uc02.yaml.
+evs:
+  - id: flex:asset/EVCS-RUBIERA-A
+    name: Colonnina AC OCPP Magazzino Rubiera
+    creation_date: "2025-04-01T00:00:00+02:00"
+    code: EVCS-RUBIERA-A
+    serial_number: ABB-TAC-RUB-A-01
+    nominal_power: 44
+    connector_count: 2
+    evse_count: 2
+    max_charge_power: 44.0
+    bidirectional: false
+    control_granularity: EVSE
+    qualification_status: QUALIFIED
+    parent: flex:asset/POD-RUBIERA-A
+    aggregated_in:
+      - flex:node/UVA-RUBIERA-02
+    session_power: flex:prop/EVCS-RUBIERA-A/session_power
+    delivered_session_energy: flex:prop/EVCS-RUBIERA-A/delivered_session_energy
+    estimated_downflex: flex:prop/EVCS-RUBIERA-A/estimated_downflex
+    power_limit: flex:prop/EVCS-RUBIERA-A/power_limit
+    evses:
+      - id: flex:asset/EVCS-RUBIERA-A/EVSE-1
+        name: EVSE 1 Magazzino Rubiera
+        creation_date: "2025-04-01T00:00:00+02:00"
+        serial_number: ABB-TAC-RUB-A-01-E1
+        evse_number: 1
+        current_type: AC_3_PHASE
+        max_power: 22.0
+        max_current: 32.0
+        min_current: 6.0
+        connector_types:
+          - TYPE2
+        connector_count: 1
+        ev_state_of_charge: flex:prop/EVCS-RUBIERA-A/EVSE-1/ev_state_of_charge
+      - id: flex:asset/EVCS-RUBIERA-A/EVSE-2
+        name: EVSE 2 Magazzino Rubiera
+        creation_date: "2025-04-01T00:00:00+02:00"
+        serial_number: ABB-TAC-RUB-A-01-E2
+        evse_number: 2
+        current_type: AC_3_PHASE
+        max_power: 22.0
+        max_current: 32.0
+        min_current: 6.0
+        connector_types:
+          - TYPE2
+        connector_count: 1
+    capabilities:
+      - id: flex:cap/EVCS-RUBIERA-A/ACTIVE-IMPORT
+        name: Riduzione della potenza di ricarica per EVSE
+        power_type: ACTIVE
+        direction: IMPORT
+        # Inviluppo del setpoint di stazione. Il pavimento e' la somma dei due
+        # pavimenti fisici di EVSE: 6 A trifase valgono 6 x 400 x sqrt(3) =
+        # 4157 W, quindi 8,4 kW per la coppia. Sotto quella soglia la stazione
+        # si sospende (`supports_suspension`).
+        min_power: 8.4
+        max_power: 44.0
+        ramp_rate_kw_per_min: 20.0
+        response_time: PT20S
+        min_modulation_duration: PT15M
+        setpoint_unit: KILOWATT
+        setpoint_step: 0.1
+        min_command_interval: PT30S
+        max_schedule_points: 24
+        supports_suspension: true
+        resource: flex:asset/EVCS-RUBIERA-A
+
+  - id: flex:asset/EVCS-RUBIERA-B
+    name: Colonnina AC CIR Stabilimento Rubiera
+    creation_date: "2023-09-15T00:00:00+02:00"
+    code: EVCS-RUBIERA-B
+    serial_number: ABB-TAC-RUB-B-01
+    # nominal_power ha range integer: il dato di targa 7,4 kW sta su
+    # max_charge_power e sul max_power dell'EVSE.
+    nominal_power: 7
+    connector_count: 1
+    evse_count: 1
+    max_charge_power: 7.4
+    bidirectional: false
+    # Attestata da un CIR CEI PAS 57-127: il RO vede la sola vista aggregata
+    # di stazione, quindi i comandi e la telemetria di sessione restano al
+    # livello di stazione - gli EVSE sotto sono comunque modellati per
+    # topologia e dati di targa (vedi nota 3 in testa al file).
+    control_granularity: STATION
+    qualification_status: QUALIFIED
+    parent: flex:asset/POD-RUBIERA-B
+    aggregated_in:
+      - flex:node/UVA-RUBIERA-02
+    session_power: flex:prop/EVCS-RUBIERA-B/session_power
+    standby_state: flex:prop/EVCS-RUBIERA-B/standby_state
+    estimated_downflex: flex:prop/EVCS-RUBIERA-B/estimated_downflex
+    power_limit: flex:prop/EVCS-RUBIERA-B/power_limit
+    control_mode_state: flex:prop/EVCS-RUBIERA-B/control_mode_state
+    available_power: flex:prop/EVCS-RUBIERA-B/available_power
+    evses:
+      - id: flex:asset/EVCS-RUBIERA-B/EVSE-1
+        name: EVSE 1 Stabilimento Rubiera
+        creation_date: "2023-09-15T00:00:00+02:00"
+        serial_number: ABB-TAC-RUB-B-01-E1
+        evse_number: 1
+        current_type: AC_1_PHASE
+        max_power: 7.4
+        max_current: 32.0
+        min_current: 6.0
+        connector_types:
+          - TYPE2
+        connector_count: 1
+    capabilities:
+      - id: flex:cap/EVCS-RUBIERA-B/ACTIVE-IMPORT
+        name: Riduzione della potenza di ricarica di stazione
+        power_type: ACTIVE
+        direction: IMPORT
+        # Inviluppo del setpoint di stazione dichiarato dal costruttore del CIR:
+        # la stazione si tiene fra 1 e 6 kW sotto controllo di flessibilita',
+        # dentro i 7,4 kW di targa. Il pavimento fisico a 6 A monofase e'
+        # 6 x 230 = 1380 W, e la CEI 0-21 Allegato X (X.7.1.1.2) cita 1,50 kW
+        # come valore minimo di potenza massima nel comando: 1,0 kW e' quindi
+        # dichiarabile ma non comandabile, e il setpoint utile parte da 1,5 kW.
+        min_power: 1.0
+        max_power: 6.0
+        ramp_rate_kw_per_min: 5.0
+        response_time: PT20S
+        min_modulation_duration: PT15M
+        setpoint_unit: KILOWATT
+        setpoint_step: 0.1
+        min_command_interval: PT30S
+        max_schedule_points: 1
+        supports_suspension: true
+        resource: flex:asset/EVCS-RUBIERA-B
+
+# ---- Grandezze misurabili (Property) --------------------------------------
+# Una Property per grandezza: nomina la grandezza e ne fissa l'unita', nulla
+# piu'. I qualificatori di serie stanno sull'Origin.
+properties:
+  # -- Cabina primaria -------------------------------------------------------
+  - id: flex:prop/CP-REGGIO-NORD/produced_active_energy
+    name: Energia attiva immessa Cabina Primaria Reggio Emilia Nord
+    uom: KILOWATT_HOUR
+    origins:
+      - flex:origin/CP-REGGIO-NORD/produced_active_energy/ACTUAL_1HOUR
+
+  - id: flex:prop/CP-REGGIO-NORD/imported_active_energy
+    name: Energia attiva prelevata dal sovraordinato
+    uom: KILOWATT_HOUR
+    origins:
+      - flex:origin/CP-REGGIO-NORD/imported_active_energy/ACTUAL_1HOUR
+
+  - id: flex:prop/CP-REGGIO-NORD/exported_active_energy
+    name: Energia attiva immessa verso il sovraordinato
+    uom: KILOWATT_HOUR
+    origins:
+      - flex:origin/CP-REGGIO-NORD/exported_active_energy/ACTUAL_1HOUR
+
+  - id: flex:prop/CP-REGGIO-NORD/ambient_temperature
+    name: Temperatura ambiente cabina
+    uom: DEGREE_CELSIUS
+    origins:
+      - flex:origin/CP-REGGIO-NORD/ambient_temperature/ACTUAL
+
+  # -- Perimetro primario -----------------------------------------------------
+  - id: flex:prop/CP-REGGIO-NORD/flexibility_demand
+    name: Domanda di flessibilita' attesa Cabina Primaria Reggio Emilia Nord
+    uom: KILOWATT
+    origins:
+      - flex:origin/CP-REGGIO-NORD/flexibility_demand/FORECASTED
+
+  # -- UVA ---------------------------------------------------------------
+  - id: flex:prop/UVA-RUBIERA-02/baseline_power
+    name: Potenza di baseline UVA Rubiera-02
+    uom: KILOWATT
+    origins:
+      - flex:origin/UVA-RUBIERA-02/baseline_power/BASELINE
+      # Definita in example_uc02.yaml, versione 3, finestra del 2026-09-17.
+      - flex:origin/UVA-RUBIERA-02/baseline_power/BASELINE-W38
+
+  - id: flex:prop/UVA-RUBIERA-02/estimated_upflex
+    name: Flessibilita' in salita stimata UVA Rubiera-02
+    uom: KILOWATT
+    origins:
+      - flex:origin/UVA-RUBIERA-02/estimated_upflex/ESTIMATED
+
+  - id: flex:prop/UVA-RUBIERA-02/actual_upflex
+    name: Flessibilita' in salita effettiva UVA Rubiera-02
+    uom: KILOWATT
+    origins:
+      - flex:origin/UVA-RUBIERA-02/actual_upflex/ACTUAL
+
+  - id: flex:prop/UVA-RUBIERA-02/estimated_downflex
+    name: Flessibilita' in discesa stimata UVA Rubiera-02
+    uom: KILOWATT
+    origins:
+      - flex:origin/UVA-RUBIERA-02/estimated_downflex/ESTIMATED
+
+  - id: flex:prop/UVA-RUBIERA-02/estimated_flex_energy
+    name: Energia flessibile stimata UVA Rubiera-02
+    uom: KILOWATT_HOUR
+    origins:
+      - flex:origin/UVA-RUBIERA-02/estimated_flex_energy/FORECASTED
+
+  # -- POD A -------------------------------------------------------------
+  - id: flex:prop/POD-RUBIERA-A/active_power
+    name: Potenza attiva POD-RUBIERA-A
+    uom: KILOWATT
+    origins:
+      - flex:origin/POD-RUBIERA-A/active_power/ACTUAL_15MINUTES
+
+  - id: flex:prop/POD-RUBIERA-A/imported_active_energy
+    name: Energia attiva prelevata POD-RUBIERA-A
+    uom: KILOWATT_HOUR
+    origins:
+      - flex:origin/POD-RUBIERA-A/imported_active_energy/ACTUAL_15MINUTES
+
+  - id: flex:prop/POD-RUBIERA-A/zone_price
+    name: Prezzo zonale NORD
+    uom: EURO_PER_KILOWATT_HOUR
+    origins:
+      - flex:origin/POD-RUBIERA-A/zone_price/FORECASTED
+
+  - id: flex:prop/POD-RUBIERA-A/baseline_power
+    name: Potenza di baseline POD-RUBIERA-A
+    uom: KILOWATT
+    origins:
+      - flex:origin/POD-RUBIERA-A/baseline_power/BASELINE
+
+  - id: flex:prop/POD-RUBIERA-A/estimated_downflex
+    name: Flessibilita' in discesa stimata POD-RUBIERA-A
+    uom: KILOWATT
+    origins:
+      - flex:origin/POD-RUBIERA-A/estimated_downflex/ESTIMATED
+
+  # -- POD B -------------------------------------------------------------
+  - id: flex:prop/POD-RUBIERA-B/active_power
+    name: Potenza attiva POD-RUBIERA-B
+    uom: KILOWATT
+    origins:
+      - flex:origin/POD-RUBIERA-B/active_power/ACTUAL_15MINUTES
+
+  - id: flex:prop/POD-RUBIERA-B/reactive_power
+    name: Potenza reattiva POD-RUBIERA-B
+    uom: KILOVOLT_AMPERE
+    origins:
+      - flex:origin/POD-RUBIERA-B/reactive_power/ACTUAL_15MINUTES
+
+  - id: flex:prop/POD-RUBIERA-B/imported_active_energy
+    name: Energia attiva prelevata POD-RUBIERA-B
+    uom: KILOWATT_HOUR
+    origins:
+      - flex:origin/POD-RUBIERA-B/imported_active_energy/ACTUAL_15MINUTES
+
+  - id: flex:prop/POD-RUBIERA-B/zone_price
+    name: Prezzo zonale NORD
+    uom: EURO_PER_KILOWATT_HOUR
+    origins:
+      - flex:origin/POD-RUBIERA-B/zone_price/FORECASTED
+
+  - id: flex:prop/POD-RUBIERA-B/baseline_power
+    name: Potenza di baseline POD-RUBIERA-B
+    uom: KILOWATT
+    origins:
+      - flex:origin/POD-RUBIERA-B/baseline_power/BASELINE
+
+  - id: flex:prop/POD-RUBIERA-B/estimated_downflex
+    name: Flessibilita' in discesa stimata POD-RUBIERA-B
+    uom: KILOWATT
+    origins:
+      - flex:origin/POD-RUBIERA-B/estimated_downflex/ESTIMATED
+
+  # -- FV ------------------------------------------------------------------
+  - id: flex:prop/PV-RUBIERA-A/produced_active_power
+    name: Potenza attiva prodotta PV-RUBIERA-A
+    uom: KILOWATT
+    origins:
+      - flex:origin/PV-RUBIERA-A/produced_active_power/ACTUAL
+      - flex:origin/PV-RUBIERA-A/produced_active_power/FORECASTED
+
+  - id: flex:prop/PV-RUBIERA-A/produced_active_energy
+    name: Energia attiva prodotta PV-RUBIERA-A
+    uom: KILOWATT_HOUR
+    origins:
+      - flex:origin/PV-RUBIERA-A/produced_active_energy/ACTUAL_15MINUTES
+
+  - id: flex:prop/PV-RUBIERA-A/estimated_upflex
+    name: Flessibilita' in salita stimata PV-RUBIERA-A
+    uom: KILOWATT
+    origins:
+      - flex:origin/PV-RUBIERA-A/estimated_upflex/ESTIMATED
+
+  - id: flex:prop/PV-RUBIERA-B/produced_active_power
+    name: Potenza attiva prodotta PV-RUBIERA-B
+    uom: KILOWATT
+    origins:
+      - flex:origin/PV-RUBIERA-B/produced_active_power/ACTUAL
+      - flex:origin/PV-RUBIERA-B/produced_active_power/FORECASTED
+
+  - id: flex:prop/PV-RUBIERA-B/produced_active_energy
+    name: Energia attiva prodotta PV-RUBIERA-B
+    uom: KILOWATT_HOUR
+    origins:
+      - flex:origin/PV-RUBIERA-B/produced_active_energy/ACTUAL_15MINUTES
+
+  - id: flex:prop/PV-RUBIERA-B/estimated_upflex
+    name: Flessibilita' in salita stimata PV-RUBIERA-B
+    uom: KILOWATT
+    origins:
+      - flex:origin/PV-RUBIERA-B/estimated_upflex/ESTIMATED
+
+  # -- Utenze elettriche flessibili -----------------------------------------
+  - id: flex:prop/LOAD-RUBIERA-A/active_power
+    name: Potenza attiva Cella Frigorifera Rubiera
+    uom: KILOWATT
+    origins:
+      - flex:origin/LOAD-RUBIERA-A/active_power/ACTUAL_15MINUTES
+
+  - id: flex:prop/LOAD-RUBIERA-A/estimated_downflex
+    name: Flessibilita' in discesa stimata LOAD-RUBIERA-A
+    uom: KILOWATT
+    origins:
+      - flex:origin/LOAD-RUBIERA-A/estimated_downflex/ESTIMATED
+
+  - id: flex:prop/LOAD-RUBIERA-B/active_power
+    name: Potenza attiva Linea Aria Compressa Rubiera
+    uom: KILOWATT
+    origins:
+      - flex:origin/LOAD-RUBIERA-B/active_power/ACTUAL_15MINUTES
+
+  - id: flex:prop/LOAD-RUBIERA-B/estimated_downflex
+    name: Flessibilita' in discesa stimata LOAD-RUBIERA-B
+    uom: KILOWATT
+    origins:
+      - flex:origin/LOAD-RUBIERA-B/estimated_downflex/ESTIMATED
+
+  # -- Punti di ricarica -----------------------------------------------------
+  - id: flex:prop/EVCS-RUBIERA-A/session_power
+    name: Potenza di sessione EVCS-RUBIERA-A
+    uom: KILOWATT
+    origins:
+      - flex:origin/EVCS-RUBIERA-A/session_power/ACTUAL
+
+  - id: flex:prop/EVCS-RUBIERA-A/delivered_session_energy
+    name: Energia erogata in sessione EVCS-RUBIERA-A
+    uom: KILOWATT_HOUR
+    origins:
+      - flex:origin/EVCS-RUBIERA-A/delivered_session_energy/ACTUAL_15MINUTES
+
+  - id: flex:prop/EVCS-RUBIERA-A/estimated_downflex
+    name: Flessibilita' in discesa stimata EVCS-RUBIERA-A
+    uom: KILOWATT
+    origins:
+      - flex:origin/EVCS-RUBIERA-A/estimated_downflex/ESTIMATED
+
+  - id: flex:prop/EVCS-RUBIERA-A/EVSE-1/ev_state_of_charge
+    name: Stato di carica del veicolo EVCS-RUBIERA-A EVSE-1
+    uom: PERCENT
+    origins:
+      - flex:origin/EVCS-RUBIERA-A/EVSE-1/ev_state_of_charge/ACTUAL
+
+  - id: flex:prop/EVCS-RUBIERA-B/session_power
+    name: Potenza di sessione EVCS-RUBIERA-B
+    uom: KILOWATT
+    origins:
+      - flex:origin/EVCS-RUBIERA-B/session_power/ACTUAL
+
+  - id: flex:prop/EVCS-RUBIERA-B/standby_state
+    name: Stato di sospensione EVCS-RUBIERA-B
+    uom: NONE
+    origins:
+      - flex:origin/EVCS-RUBIERA-B/standby_state/ACTUAL
+
+  # Le serie PLANNED elencate qui sotto sono definite in example_uc02.yaml:
+  # una Property, due Origin (setpoint inviato e limite in vigore).
+  - id: flex:prop/EVCS-RUBIERA-A/power_limit
+    name: Limite di potenza in vigore EVCS-RUBIERA-A
+    uom: KILOWATT
+    origins:
+      - flex:origin/EVCS-RUBIERA-A/power_limit/PLANNED
+      - flex:origin/EVCS-RUBIERA-A/power_limit/ACTUAL
+
+  - id: flex:prop/EVCS-RUBIERA-B/power_limit
+    name: Limite di potenza in vigore EVCS-RUBIERA-B
+    uom: KILOWATT
+    origins:
+      - flex:origin/EVCS-RUBIERA-B/power_limit/PLANNED
+      - flex:origin/EVCS-RUBIERA-B/power_limit/ACTUAL
+
+  # LD_CIR/LLN0.Loc.stVal: a false il CIR e' in controllo locale e gli ordini
+  # in volo decadono.
+  - id: flex:prop/EVCS-RUBIERA-B/control_mode_state
+    name: Stato di controllo asservito o locale EVCS-RUBIERA-B
+    uom: NONE
+    origins:
+      - flex:origin/EVCS-RUBIERA-B/control_mode_state/ACTUAL
+
+  # LD_CIR/M1DWMX1.WMaxSpt.setMag: vincolo che la modalita' asservita deve
+  # comunque rispettare.
+  - id: flex:prop/EVCS-RUBIERA-B/available_power
+    name: Potenza disponibile al punto di consegna POD-RUBIERA-B
+    uom: KILOWATT
+    origins:
+      - flex:origin/EVCS-RUBIERA-B/available_power/ACTUAL
+
+  - id: flex:prop/EVCS-RUBIERA-B/estimated_downflex
+    name: Flessibilita' in discesa stimata EVCS-RUBIERA-B
+    uom: KILOWATT
+    origins:
+      - flex:origin/EVCS-RUBIERA-B/estimated_downflex/ESTIMATED
+
+# ---- Serie (Origin) -------------------------------------------------------
+origins:
+  # -- Cabina primaria -------------------------------------------------------
+  - id: flex:origin/CP-REGGIO-NORD/produced_active_energy/ACTUAL_1HOUR
+    name: Energia immessa Cabina Primaria Reggio Emilia Nord
+    type: ACTUAL_1HOUR
+    topic: substation/cp-reggio-nord/produced_active_energy
+    series_key: substation/cp-reggio-nord/produced_active_energy#v1
+    property: flex:prop/CP-REGGIO-NORD/produced_active_energy
+    source: dso-metering-feed
+    usage: PRODUCTION
+    version: 1
+    authority: DSO
+    temporal_resolution: PT1H
+
+  - id: flex:origin/CP-REGGIO-NORD/imported_active_energy/ACTUAL_1HOUR
+    name: Energia prelevata dal sovraordinato Cabina Primaria Reggio Emilia Nord
+    type: ACTUAL_1HOUR
+    topic: substation/cp-reggio-nord/imported_active_energy
+    series_key: substation/cp-reggio-nord/imported_active_energy#v1
+    property: flex:prop/CP-REGGIO-NORD/imported_active_energy
+    source: dso-metering-feed
+    usage: CONSUMPTION
+    version: 1
+    authority: DSO
+    temporal_resolution: PT1H
+
+  - id: flex:origin/CP-REGGIO-NORD/exported_active_energy/ACTUAL_1HOUR
+    name: Energia immessa verso il sovraordinato Cabina Primaria Reggio Emilia Nord
+    type: ACTUAL_1HOUR
+    topic: substation/cp-reggio-nord/exported_active_energy
+    series_key: substation/cp-reggio-nord/exported_active_energy#v1
+    property: flex:prop/CP-REGGIO-NORD/exported_active_energy
+    source: dso-metering-feed
+    usage: PRODUCTION
+    version: 1
+    authority: DSO
+    temporal_resolution: PT1H
+
+  - id: flex:origin/CP-REGGIO-NORD/ambient_temperature/ACTUAL
+    name: Temperatura ambiente Cabina Primaria Reggio Emilia Nord
+    type: ACTUAL
+    topic: substation/cp-reggio-nord/ambient_temperature
+    series_key: substation/cp-reggio-nord/ambient_temperature#v1
+    property: flex:prop/CP-REGGIO-NORD/ambient_temperature
+    source: cp-scada
+    usage: EXPECTED
+    version: 1
+    authority: DSO
+    temporal_resolution: PT15M
+
+  # -- Perimetro primario -----------------------------------------------------
+  - id: flex:origin/CP-REGGIO-NORD/flexibility_demand/FORECASTED
+    name: Domanda di flessibilita' attesa Cabina Primaria Reggio Emilia Nord
+    type: FORECASTED
+    topic: perimeter/cp-reggio-nord/flexibility_demand
+    series_key: perimeter/cp-reggio-nord/flexibility_demand#v4
+    property: flex:prop/CP-REGGIO-NORD/flexibility_demand
+    source: dso-flex-planner
+    usage: EXPECTED
+    version: 4
+    producer: dso-flex-planner
+    authority: DSO
+    temporal_resolution: PT1H
+    valid_from: "2026-07-01T00:00:00+02:00"
+
+  # -- UVA -------------------------------------------------------------------
+  - id: flex:origin/UVA-RUBIERA-02/baseline_power/BASELINE
+    name: Baseline calcolata UVA Rubiera-02
+    type: BASELINE
+    topic: uva/rubiera-02/baseline_power
+    series_key: uva/rubiera-02/baseline_power#v2
+    property: flex:prop/UVA-RUBIERA-02/baseline_power
+    source: baseline-engine
+    usage: BASELINE
+    baseline_method: BSP_DECLARED
+    version: 2
+    producer: baseline-engine
+    authority: BSP
+    temporal_resolution: PT15M
+    valid_from: "2026-08-19T00:00:00+02:00"
+    valid_to: "2026-08-20T00:00:00+02:00"
+
+  - id: flex:origin/UVA-RUBIERA-02/estimated_upflex/ESTIMATED
+    name: Stima di salita UVA Rubiera-02
+    type: ESTIMATED
+    topic: uva/rubiera-02/estimated_upflex
+    series_key: uva/rubiera-02/estimated_upflex#v2
+    property: flex:prop/UVA-RUBIERA-02/estimated_upflex
+    source: flex-forecaster
+    usage: UPFLEX
+    quantile: 0.5
+    version: 2
+    producer: flex-forecaster
+    authority: BSP
+    temporal_resolution: PT15M
+    valid_from: "2026-08-19T00:00:00+02:00"
+    valid_to: "2026-08-20T00:00:00+02:00"
+
+  - id: flex:origin/UVA-RUBIERA-02/actual_upflex/ACTUAL
+    name: Salita effettiva UVA Rubiera-02
+    type: ACTUAL_15MINUTES
+    topic: uva/rubiera-02/actual_upflex
+    series_key: uva/rubiera-02/actual_upflex#v1
+    property: flex:prop/UVA-RUBIERA-02/actual_upflex
+    source: dso-settlement-feed
+    usage: DELIVERED
+    version: 1
+    producer: settlement-engine
+    authority: DSO
+    temporal_resolution: PT15M
+    received_at: "2026-08-20T06:12:00+02:00"
+    fit_for_settlement: true
+
+  - id: flex:origin/UVA-RUBIERA-02/estimated_downflex/ESTIMATED
+    name: Stima di discesa UVA Rubiera-02
+    type: ESTIMATED
+    topic: uva/rubiera-02/estimated_downflex
+    series_key: uva/rubiera-02/estimated_downflex#v2
+    property: flex:prop/UVA-RUBIERA-02/estimated_downflex
+    source: flex-forecaster
+    usage: DOWNFLEX
+    quantile: 0.5
+    version: 2
+    producer: flex-forecaster
+    authority: BSP
+    temporal_resolution: PT15M
+    valid_from: "2026-08-19T00:00:00+02:00"
+    valid_to: "2026-08-20T00:00:00+02:00"
+
+  - id: flex:origin/UVA-RUBIERA-02/estimated_flex_energy/FORECASTED
+    name: Energia flessibile stimata UVA Rubiera-02
+    type: FORECASTED
+    topic: uva/rubiera-02/estimated_flex_energy
+    series_key: uva/rubiera-02/estimated_flex_energy#v2
+    property: flex:prop/UVA-RUBIERA-02/estimated_flex_energy
+    source: flex-forecaster
+    usage: EXPECTED
+    version: 2
+    producer: flex-forecaster
+    authority: BSP
+    temporal_resolution: PT1H
+
+  # -- POD A -------------------------------------------------------------
+  - id: flex:origin/POD-RUBIERA-A/active_power/ACTUAL_15MINUTES
+    name: Misura di potenza POD-RUBIERA-A
+    type: ACTUAL_15MINUTES
+    topic: pod/rubiera-a/active_power
+    series_key: pod/rubiera-a/active_power#v1
+    property: flex:prop/POD-RUBIERA-A/active_power
+    source: dso-metering-feed
+    usage: CONSUMPTION
+    version: 1
+    authority: DSO
+    temporal_resolution: PT15M
+
+  - id: flex:origin/POD-RUBIERA-A/imported_active_energy/ACTUAL_15MINUTES
+    name: Energia attiva prelevata POD-RUBIERA-A
+    type: ACTUAL_15MINUTES
+    topic: pod/rubiera-a/imported_active_energy
+    series_key: pod/rubiera-a/imported_active_energy#v1
+    property: flex:prop/POD-RUBIERA-A/imported_active_energy
+    source: ems-gateway
+    usage: CONSUMPTION
+    version: 1
+    authority: METER_OPERATOR
+    temporal_resolution: PT1H
+
+  - id: flex:origin/POD-RUBIERA-A/zone_price/FORECASTED
+    name: Prezzo zonale NORD
+    type: FORECASTED
+    topic: pod/rubiera-a/zone_price
+    series_key: pod/rubiera-a/zone_price#v1
+    property: flex:prop/POD-RUBIERA-A/zone_price
+    source: ems-gateway
+    usage: EXPECTED
+    version: 1
+    authority: TSO
+    temporal_resolution: PT1H
+
+  - id: flex:origin/POD-RUBIERA-A/baseline_power/BASELINE
+    name: Potenza di baseline POD-RUBIERA-A
+    type: BASELINE
+    topic: pod/rubiera-a/baseline_power
+    series_key: pod/rubiera-a/baseline_power#v1
+    property: flex:prop/POD-RUBIERA-A/baseline_power
+    source: ems-gateway
+    usage: BASELINE
+    version: 1
+    authority: BSP
+    temporal_resolution: PT15M
+
+  - id: flex:origin/POD-RUBIERA-A/estimated_downflex/ESTIMATED
+    name: Flessibilita' in discesa stimata POD-RUBIERA-A
+    type: ESTIMATED
+    topic: pod/rubiera-a/estimated_downflex
+    series_key: pod/rubiera-a/estimated_downflex#v1
+    property: flex:prop/POD-RUBIERA-A/estimated_downflex
+    source: ems-gateway
+    usage: DOWNFLEX
+    quantile: 0.9
+    version: 1
+    authority: BSP
+    temporal_resolution: PT15M
+
+  # -- POD B -------------------------------------------------------------
+  - id: flex:origin/POD-RUBIERA-B/active_power/ACTUAL_15MINUTES
+    name: Misura di potenza POD-RUBIERA-B
+    type: ACTUAL_15MINUTES
+    topic: pod/rubiera-b/active_power
+    series_key: pod/rubiera-b/active_power#v1
+    property: flex:prop/POD-RUBIERA-B/active_power
+    source: dso-metering-feed
+    usage: CONSUMPTION
+    version: 1
+    authority: DSO
+    temporal_resolution: PT15M
+
+  - id: flex:origin/POD-RUBIERA-B/reactive_power/ACTUAL_15MINUTES
+    name: Misura di potenza reattiva POD-RUBIERA-B
+    type: ACTUAL_15MINUTES
+    topic: pod/rubiera-b/reactive_power
+    series_key: pod/rubiera-b/reactive_power#v1
+    property: flex:prop/POD-RUBIERA-B/reactive_power
+    source: dso-metering-feed
+    usage: CONSUMPTION
+    version: 1
+    authority: DSO
+    temporal_resolution: PT15M
+
+  - id: flex:origin/POD-RUBIERA-B/imported_active_energy/ACTUAL_15MINUTES
+    name: Energia attiva prelevata POD-RUBIERA-B
+    type: ACTUAL_15MINUTES
+    topic: pod/rubiera-b/imported_active_energy
+    series_key: pod/rubiera-b/imported_active_energy#v1
+    property: flex:prop/POD-RUBIERA-B/imported_active_energy
+    source: ems-gateway
+    usage: CONSUMPTION
+    version: 1
+    authority: METER_OPERATOR
+    temporal_resolution: PT1H
+
+  - id: flex:origin/POD-RUBIERA-B/zone_price/FORECASTED
+    name: Prezzo zonale NORD
+    type: FORECASTED
+    topic: pod/rubiera-b/zone_price
+    series_key: pod/rubiera-b/zone_price#v1
+    property: flex:prop/POD-RUBIERA-B/zone_price
+    source: ems-gateway
+    usage: EXPECTED
+    version: 1
+    authority: TSO
+    temporal_resolution: PT1H
+
+  - id: flex:origin/POD-RUBIERA-B/baseline_power/BASELINE
+    name: Potenza di baseline POD-RUBIERA-B
+    type: BASELINE
+    topic: pod/rubiera-b/baseline_power
+    series_key: pod/rubiera-b/baseline_power#v1
+    property: flex:prop/POD-RUBIERA-B/baseline_power
+    source: ems-gateway
+    usage: BASELINE
+    version: 1
+    authority: BSP
+    temporal_resolution: PT15M
+
+  - id: flex:origin/POD-RUBIERA-B/estimated_downflex/ESTIMATED
+    name: Flessibilita' in discesa stimata POD-RUBIERA-B
+    type: ESTIMATED
+    topic: pod/rubiera-b/estimated_downflex
+    series_key: pod/rubiera-b/estimated_downflex#v1
+    property: flex:prop/POD-RUBIERA-B/estimated_downflex
+    source: ems-gateway
+    usage: DOWNFLEX
+    quantile: 0.9
+    version: 1
+    authority: BSP
+    temporal_resolution: PT15M
+
+  # -- FV ----------------------------------------------------------------
+  - id: flex:origin/PV-RUBIERA-A/produced_active_power/ACTUAL
+    name: Misura di produzione PV-RUBIERA-A
+    type: ACTUAL
+    topic: pv/rubiera-a/produced_active_power
+    series_key: pv/rubiera-a/produced_active_power#v1
+    property: flex:prop/PV-RUBIERA-A/produced_active_power
+    source: inverter-gateway
+    usage: PRODUCTION
+    version: 1
+    authority: BSP
+    temporal_resolution: PT15M
+
+  - id: flex:origin/PV-RUBIERA-A/produced_active_power/FORECASTED
+    name: Previsione di produzione PV-RUBIERA-A
+    type: FORECASTED
+    topic: pv/rubiera-a/produced_active_power/forecast
+    series_key: pv/rubiera-a/produced_active_power/forecast#v1
+    property: flex:prop/PV-RUBIERA-A/produced_active_power
+    source: pv-forecaster
+    usage: PRODUCTION
+    version: 1
+    authority: BSP
+    temporal_resolution: PT15M
+
+  - id: flex:origin/PV-RUBIERA-A/produced_active_energy/ACTUAL_15MINUTES
+    name: Energia attiva prodotta PV-RUBIERA-A
+    type: ACTUAL_15MINUTES
+    topic: pv/rubiera-a/produced_active_energy
+    series_key: pv/rubiera-a/produced_active_energy#v1
+    property: flex:prop/PV-RUBIERA-A/produced_active_energy
+    source: ems-gateway
+    usage: PRODUCTION
+    version: 1
+    authority: BSP
+    temporal_resolution: PT1H
+
+  - id: flex:origin/PV-RUBIERA-A/estimated_upflex/ESTIMATED
+    name: Flessibilita' in salita stimata PV-RUBIERA-A
+    type: ESTIMATED
+    topic: pv/rubiera-a/estimated_upflex
+    series_key: pv/rubiera-a/estimated_upflex#v1
+    property: flex:prop/PV-RUBIERA-A/estimated_upflex
+    source: ems-gateway
+    usage: UPFLEX
+    version: 1
+    authority: BSP
+    temporal_resolution: PT15M
+
+  - id: flex:origin/PV-RUBIERA-B/produced_active_power/ACTUAL
+    name: Misura di produzione PV-RUBIERA-B
+    type: ACTUAL
+    topic: pv/rubiera-b/produced_active_power
+    series_key: pv/rubiera-b/produced_active_power#v1
+    property: flex:prop/PV-RUBIERA-B/produced_active_power
+    source: inverter-gateway
+    usage: PRODUCTION
+    version: 1
+    authority: BSP
+    temporal_resolution: PT15M
+
+  - id: flex:origin/PV-RUBIERA-B/produced_active_power/FORECASTED
+    name: Previsione di produzione PV-RUBIERA-B
+    type: FORECASTED
+    topic: pv/rubiera-b/produced_active_power/forecast
+    series_key: pv/rubiera-b/produced_active_power/forecast#v1
+    property: flex:prop/PV-RUBIERA-B/produced_active_power
+    source: pv-forecaster
+    usage: PRODUCTION
+    version: 1
+    authority: BSP
+    temporal_resolution: PT15M
+
+  - id: flex:origin/PV-RUBIERA-B/produced_active_energy/ACTUAL_15MINUTES
+    name: Energia attiva prodotta PV-RUBIERA-B
+    type: ACTUAL_15MINUTES
+    topic: pv/rubiera-b/produced_active_energy
+    series_key: pv/rubiera-b/produced_active_energy#v1
+    property: flex:prop/PV-RUBIERA-B/produced_active_energy
+    source: ems-gateway
+    usage: PRODUCTION
+    version: 1
+    authority: BSP
+    temporal_resolution: PT1H
+
+  - id: flex:origin/PV-RUBIERA-B/estimated_upflex/ESTIMATED
+    name: Flessibilita' in salita stimata PV-RUBIERA-B
+    type: ESTIMATED
+    topic: pv/rubiera-b/estimated_upflex
+    series_key: pv/rubiera-b/estimated_upflex#v1
+    property: flex:prop/PV-RUBIERA-B/estimated_upflex
+    source: ems-gateway
+    usage: UPFLEX
+    version: 1
+    authority: BSP
+    temporal_resolution: PT15M
+
+  # -- Utenze elettriche flessibili -----------------------------------------
+  - id: flex:origin/LOAD-RUBIERA-A/active_power/ACTUAL_15MINUTES
+    name: Misura di potenza Cella Frigorifera Rubiera
+    type: ACTUAL_15MINUTES
+    topic: load/rubiera-a/active_power
+    series_key: load/rubiera-a/active_power#v1
+    property: flex:prop/LOAD-RUBIERA-A/active_power
+    source: ems-gateway
+    usage: CONSUMPTION
+    version: 1
+    authority: BSP
+    temporal_resolution: PT15M
+
+  - id: flex:origin/LOAD-RUBIERA-A/estimated_downflex/ESTIMATED
+    name: Flessibilita' in discesa stimata LOAD-RUBIERA-A
+    type: ESTIMATED
+    topic: load/rubiera-a/estimated_downflex
+    series_key: load/rubiera-a/estimated_downflex#v1
+    property: flex:prop/LOAD-RUBIERA-A/estimated_downflex
+    source: ems-gateway
+    usage: DOWNFLEX
+    version: 1
+    authority: BSP
+    temporal_resolution: PT15M
+
+  - id: flex:origin/LOAD-RUBIERA-B/active_power/ACTUAL_15MINUTES
+    name: Misura di potenza Linea Aria Compressa Rubiera
+    type: ACTUAL_15MINUTES
+    topic: load/rubiera-b/active_power
+    series_key: load/rubiera-b/active_power#v1
+    property: flex:prop/LOAD-RUBIERA-B/active_power
+    source: ems-gateway
+    usage: CONSUMPTION
+    version: 1
+    authority: BSP
+    temporal_resolution: PT15M
+
+  - id: flex:origin/LOAD-RUBIERA-B/estimated_downflex/ESTIMATED
+    name: Flessibilita' in discesa stimata LOAD-RUBIERA-B
+    type: ESTIMATED
+    topic: load/rubiera-b/estimated_downflex
+    series_key: load/rubiera-b/estimated_downflex#v1
+    property: flex:prop/LOAD-RUBIERA-B/estimated_downflex
+    source: ems-gateway
+    usage: DOWNFLEX
+    version: 1
+    authority: BSP
+    temporal_resolution: PT15M
+
+  # -- Punti di ricarica -----------------------------------------------------
+  - id: flex:origin/EVCS-RUBIERA-A/session_power/ACTUAL
+    name: Misura di sessione EVCS-RUBIERA-A
+    type: ACTUAL
+    topic: ev/rubiera-a/session_power
+    series_key: ev/rubiera-a/session_power#v1
+    property: flex:prop/EVCS-RUBIERA-A/session_power
+    source: ocpp-csms
+    usage: CONSUMPTION
+    version: 1
+    authority: BSP
+    temporal_resolution: PT1M
+
+  - id: flex:origin/EVCS-RUBIERA-A/delivered_session_energy/ACTUAL_15MINUTES
+    name: Energia erogata in sessione EVCS-RUBIERA-A
+    type: ACTUAL_15MINUTES
+    topic: ev/rubiera-a/delivered_session_energy
+    series_key: ev/rubiera-a/delivered_session_energy#v1
+    property: flex:prop/EVCS-RUBIERA-A/delivered_session_energy
+    source: ems-gateway
+    usage: DELIVERED
+    version: 1
+    authority: BSP
+    temporal_resolution: PT15M
+
+  - id: flex:origin/EVCS-RUBIERA-A/estimated_downflex/ESTIMATED
+    name: Flessibilita' in discesa stimata EVCS-RUBIERA-A
+    type: ESTIMATED
+    topic: ev/rubiera-a/estimated_downflex
+    series_key: ev/rubiera-a/estimated_downflex#v1
+    property: flex:prop/EVCS-RUBIERA-A/estimated_downflex
+    source: ems-gateway
+    usage: DOWNFLEX
+    version: 1
+    authority: BSP
+    temporal_resolution: PT15M
+
+  - id: flex:origin/EVCS-RUBIERA-A/EVSE-1/ev_state_of_charge/ACTUAL
+    name: Stato di carica del veicolo EVCS-RUBIERA-A EVSE-1
+    type: ACTUAL
+    topic: ev/rubiera-a/evse-1/ev_state_of_charge
+    series_key: ev/rubiera-a/evse-1/ev_state_of_charge#v1
+    property: flex:prop/EVCS-RUBIERA-A/EVSE-1/ev_state_of_charge
+    source: ocpp-connector
+    usage: EXPECTED
+    version: 1
+    authority: BSP
+    temporal_resolution: PT30S
+
+  # Cadenza e sorgente seguono l'ADU DS_C_Meas della CEI PAS 57-127 (7.3.1),
+  # trasmessa dal CIR ogni 20 secondi.
+  - id: flex:origin/EVCS-RUBIERA-B/session_power/ACTUAL
+    name: Potenza di sessione EVCS-RUBIERA-B
+    type: ACTUAL
+    topic: ev/rubiera-b/session_power
+    series_key: ev/rubiera-b/session_power#v1
+    property: flex:prop/EVCS-RUBIERA-B/session_power
+    source: cir-connector
+    usage: CONSUMPTION
+    version: 1
+    authority: BSP
+    temporal_resolution: PT20S
+
+  - id: flex:origin/EVCS-RUBIERA-B/standby_state/ACTUAL
+    name: Stato di sospensione EVCS-RUBIERA-B
+    type: ACTUAL
+    topic: ev/rubiera-b/standby_state
+    series_key: ev/rubiera-b/standby_state#v1
+    property: flex:prop/EVCS-RUBIERA-B/standby_state
+    source: cir-connector
+    usage: EXPECTED
+    version: 1
+    authority: BSP
+    temporal_resolution: PT20S
+
+  - id: flex:origin/EVCS-RUBIERA-A/power_limit/ACTUAL
+    name: Limite di potenza applicato EVCS-RUBIERA-A
+    type: ACTUAL
+    topic: ev/rubiera-a/power_limit
+    series_key: ev/rubiera-a/power_limit#v1
+    property: flex:prop/EVCS-RUBIERA-A/power_limit
+    source: ocpp-connector
+    usage: MAXIMUM
+    version: 1
+    authority: BSP
+    temporal_resolution: PT1M
+
+  - id: flex:origin/EVCS-RUBIERA-B/power_limit/ACTUAL
+    name: Limite di potenza applicato EVCS-RUBIERA-B
+    type: ACTUAL
+    topic: ev/rubiera-b/power_limit
+    series_key: ev/rubiera-b/power_limit#v1
+    property: flex:prop/EVCS-RUBIERA-B/power_limit
+    source: cir-connector
+    usage: MAXIMUM
+    version: 1
+    authority: BSP
+    temporal_resolution: PT20S
+
+  # Invio spontaneo alla variazione (ADU DS_S_States): nessuna cadenza fissa,
+  # quindi temporal_resolution resta assente.
+  - id: flex:origin/EVCS-RUBIERA-B/control_mode_state/ACTUAL
+    name: Stato asservito o locale del CIR di POD-RUBIERA-B
+    type: ACTUAL
+    topic: ev/rubiera-b/control_mode_state
+    series_key: ev/rubiera-b/control_mode_state#v1
+    property: flex:prop/EVCS-RUBIERA-B/control_mode_state
+    source: cir-connector
+    usage: EXPECTED
+    version: 1
+    authority: BSP
+
+  - id: flex:origin/EVCS-RUBIERA-B/available_power/ACTUAL
+    name: Potenza disponibile al punto di consegna POD-RUBIERA-B
+    type: ACTUAL
+    topic: ev/rubiera-b/available_power
+    series_key: ev/rubiera-b/available_power#v1
+    property: flex:prop/EVCS-RUBIERA-B/available_power
+    source: cir-connector
+    usage: MAXIMUM
+    version: 1
+    authority: METER_OPERATOR
+    temporal_resolution: PT20S
+
+  - id: flex:origin/EVCS-RUBIERA-B/estimated_downflex/ESTIMATED
+    name: Flessibilita' in discesa stimata EVCS-RUBIERA-B
+    type: ESTIMATED
+    topic: ev/rubiera-b/estimated_downflex
+    series_key: ev/rubiera-b/estimated_downflex#v1
+    property: flex:prop/EVCS-RUBIERA-B/estimated_downflex
+    source: ems-gateway
+    usage: DOWNFLEX
+    version: 1
+    authority: BSP
+    temporal_resolution: PT15M
+
+# ---- Profilo di mercato (regole versionate e datate) ----------------------
+market_profiles:
+  - id: flex:profile/EDIS-2026-B
+    name: Profilo E-Distribuzione 2026 - servizio locale di flessibilita'
+    external_id: EDIS-MP-2026B
+    version: 1
+    valid_from: "2026-01-01T00:00:00+01:00"
+    market_type: AVAILABILITY_AND_UTILISATION
+    relevant_period: PT15M
+    allowed_baseline_methods:
+      - BSP_DECLARED
+      - HISTORICAL_AVERAGE
+    parameters:
+      - id: flex:param/EDIS-2026-B/settlement_tolerance_percent
+        key: settlement_tolerance_percent
+        value: "10"
+        uom: PERCENT
+        market_profile: flex:profile/EDIS-2026-B
+      - id: flex:param/EDIS-2026-B/underdelivery_penalty_eur_per_kwh
+        key: underdelivery_penalty_eur_per_kwh
+        value: "0.22"
+        uom: EURO_PER_KILOWATT_HOUR
+        market_profile: flex:profile/EDIS-2026-B
+      - id: flex:param/EDIS-2026-B/nomination_deadline
+        key: nomination_deadline
+        value: PT12H
+        market_profile: flex:profile/EDIS-2026-B
+    thresholds:
+      - id: flex:threshold/EDIS-2026-B/ACTIVE-EXPORT
+        power_type: ACTIVE
+        direction: EXPORT
+        min_power: 25.0
+        market_profile: flex:profile/EDIS-2026-B
+      - id: flex:threshold/EDIS-2026-B/ACTIVE-IMPORT
+        power_type: ACTIVE
+        direction: IMPORT
+        min_power: 50.0
+        market_profile: flex:profile/EDIS-2026-B
+
+# ---- Abilitazioni (record bitemporali in sola aggiunta) -------------------
+# Un record QUALIFIED per ciascuna risorsa e per l'UVA, tutti validi dalla
+# stessa data di messa in esercizio del portafoglio: lo scope di questo
+# esempio e' la topologia, non le catene di sostituzione o le rettifiche gia'
+# mostrate altrove nella storia dello schema.
+enrollments:
+  - id: flex:enrollment/UVA-RUBIERA-02/1
+    resource: flex:node/UVA-RUBIERA-02
+    enrollment_status: QUALIFIED
+    market_profile: flex:profile/EDIS-2026-B
+    dso_reference: EDIS-UVA-5210
+    grid_connection_point: CP-REGGIO-NORD-F4
+    perimeter: flex:perimeter/CP-REGGIO-NORD/F4
+    enabled_quantity_kw: 460.0
+    power_types:
+      - ACTIVE
+    valid_from: "2026-07-01T00:00:00+02:00"
+    recorded_at: "2026-06-25T09:00:00+02:00"
+    recorded_by: dso-gateway
+
+  - id: flex:enrollment/POD-RUBIERA-A/1
+    resource: flex:asset/POD-RUBIERA-A
+    enrollment_status: QUALIFIED
+    market_profile: flex:profile/EDIS-2026-B
+    grid_connection_point: CP-REGGIO-NORD-F4
+    perimeter: flex:perimeter/CP-REGGIO-NORD/F4
+    enabled_quantity_kw: 100.0
+    power_types:
+      - ACTIVE
+    valid_from: "2026-07-01T00:00:00+02:00"
+    recorded_at: "2026-06-25T09:05:00+02:00"
+    recorded_by: bsp-m
+
+  - id: flex:enrollment/POD-RUBIERA-B/1
+    resource: flex:asset/POD-RUBIERA-B
+    enrollment_status: QUALIFIED
+    market_profile: flex:profile/EDIS-2026-B
+    grid_connection_point: CP-REGGIO-NORD-F4
+    perimeter: flex:perimeter/CP-REGGIO-NORD/F4
+    enabled_quantity_kw: 220.0
+    power_types:
+      - ACTIVE
+    valid_from: "2026-07-01T00:00:00+02:00"
+    recorded_at: "2026-06-25T09:05:00+02:00"
+    recorded_by: bsp-m
+
+  - id: flex:enrollment/EVCS-RUBIERA-A/1
+    resource: flex:asset/EVCS-RUBIERA-A
+    enrollment_status: QUALIFIED
+    market_profile: flex:profile/EDIS-2026-B
+    grid_connection_point: CP-REGGIO-NORD-F4
+    perimeter: flex:perimeter/CP-REGGIO-NORD/F4
+    enabled_quantity_kw: 44.0
+    power_types:
+      - ACTIVE
+    valid_from: "2026-07-01T00:00:00+02:00"
+    recorded_at: "2026-06-25T09:10:00+02:00"
+    recorded_by: bsp-m
+
+  - id: flex:enrollment/EVCS-RUBIERA-B/1
+    resource: flex:asset/EVCS-RUBIERA-B
+    enrollment_status: QUALIFIED
+    market_profile: flex:profile/EDIS-2026-B
+    grid_connection_point: CP-REGGIO-NORD-F4
+    perimeter: flex:perimeter/CP-REGGIO-NORD/F4
+    # Pari al tetto dell'inviluppo di modulazione, non al dato di targa.
+    enabled_quantity_kw: 6.0
+    power_types:
+      - ACTIVE
+    valid_from: "2026-07-01T00:00:00+02:00"
+    recorded_at: "2026-06-25T09:10:00+02:00"
+    recorded_by: bsp-m
+
+  - id: flex:enrollment/LOAD-RUBIERA-A/1
+    resource: flex:asset/LOAD-RUBIERA-A
+    enrollment_status: QUALIFIED
+    market_profile: flex:profile/EDIS-2026-B
+    grid_connection_point: CP-REGGIO-NORD-F4
+    perimeter: flex:perimeter/CP-REGGIO-NORD/F4
+    enabled_quantity_kw: 40.0
+    power_types:
+      - ACTIVE
+    valid_from: "2026-07-01T00:00:00+02:00"
+    recorded_at: "2026-06-25T09:15:00+02:00"
+    recorded_by: bsp-m
+
+  - id: flex:enrollment/LOAD-RUBIERA-B/1
+    resource: flex:asset/LOAD-RUBIERA-B
+    enrollment_status: QUALIFIED
+    market_profile: flex:profile/EDIS-2026-B
+    grid_connection_point: CP-REGGIO-NORD-F4
+    perimeter: flex:perimeter/CP-REGGIO-NORD/F4
+    enabled_quantity_kw: 60.0
+    power_types:
+      - ACTIVE
+    valid_from: "2026-07-01T00:00:00+02:00"
+    recorded_at: "2026-06-25T09:15:00+02:00"
+    recorded_by: bsp-m
+
+  - id: flex:enrollment/PV-RUBIERA-A/1
+    resource: flex:asset/PV-RUBIERA-A
+    enrollment_status: QUALIFIED
+    market_profile: flex:profile/EDIS-2026-B
+    grid_connection_point: CP-REGGIO-NORD-F4
+    perimeter: flex:perimeter/CP-REGGIO-NORD/F4
+    enabled_quantity_kw: 160.0
+    power_types:
+      - ACTIVE
+    valid_from: "2026-07-01T00:00:00+02:00"
+    recorded_at: "2026-06-25T09:20:00+02:00"
+    recorded_by: bsp-m
+
+  - id: flex:enrollment/PV-RUBIERA-B/1
+    resource: flex:asset/PV-RUBIERA-B
+    enrollment_status: QUALIFIED
+    market_profile: flex:profile/EDIS-2026-B
+    grid_connection_point: CP-REGGIO-NORD-F4
+    perimeter: flex:perimeter/CP-REGGIO-NORD/F4
+    enabled_quantity_kw: 230.0
+    power_types:
+      - ACTIVE
+    valid_from: "2026-07-01T00:00:00+02:00"
+    recorded_at: "2026-06-25T09:20:00+02:00"
+    recorded_by: bsp-m
+
+# ---- Adesioni dell'utente finale -----------------------------------------
+consents:
+  - id: flex:consent/POD-RUBIERA-A/1
+    resource: flex:asset/POD-RUBIERA-A
+    end_user_ref: Logistica Rubiera Srl
+    agreed_max_power: 100.0
+    consent_document_ref: DOC-ADE-2026-0301
+    valid_from: "2026-06-20T00:00:00+02:00"
+    recorded_at: "2026-06-20T10:00:00+02:00"
+    recorded_by: portal
+
+  - id: flex:consent/POD-RUBIERA-B/1
+    resource: flex:asset/POD-RUBIERA-B
+    end_user_ref: Manifattura Rubiera SpA
+    agreed_max_power: 220.0
+    consent_document_ref: DOC-ADE-2026-0302
+    valid_from: "2026-06-20T00:00:00+02:00"
+    recorded_at: "2026-06-20T10:05:00+02:00"
+    recorded_by: portal
+
+# ---- Composizione autoritativa dell'unita' -------------------------------
+memberships:
+  - id: flex:membership/UVA-RUBIERA-02/POD-RUBIERA-A
+    aggregate: flex:node/UVA-RUBIERA-02
+    resource: flex:asset/POD-RUBIERA-A
+    enabled_quantity_contribution: 100.0
+    dso_reference: EDIS-UVA-RUBIERA-02
+    valid_from: "2026-07-01T00:00:00+02:00"
+    recorded_at: "2026-06-25T09:25:00+02:00"
+    recorded_by: bsp-m
+
+  - id: flex:membership/UVA-RUBIERA-02/POD-RUBIERA-B
+    aggregate: flex:node/UVA-RUBIERA-02
+    resource: flex:asset/POD-RUBIERA-B
+    enabled_quantity_contribution: 220.0
+    dso_reference: EDIS-UVA-RUBIERA-02
+    valid_from: "2026-07-01T00:00:00+02:00"
+    recorded_at: "2026-06-25T09:25:00+02:00"
+    recorded_by: bsp-m
+
+  - id: flex:membership/UVA-RUBIERA-02/EVCS-RUBIERA-A
+    aggregate: flex:node/UVA-RUBIERA-02
+    resource: flex:asset/EVCS-RUBIERA-A
+    enabled_quantity_contribution: 44.0
+    dso_reference: EDIS-UVA-RUBIERA-02
+    valid_from: "2026-07-01T00:00:00+02:00"
+    recorded_at: "2026-06-25T09:25:00+02:00"
+    recorded_by: bsp-m
+
+  - id: flex:membership/UVA-RUBIERA-02/EVCS-RUBIERA-B
+    aggregate: flex:node/UVA-RUBIERA-02
+    resource: flex:asset/EVCS-RUBIERA-B
+    enabled_quantity_contribution: 6.0
+    dso_reference: EDIS-UVA-RUBIERA-02
+    valid_from: "2026-07-01T00:00:00+02:00"
+    recorded_at: "2026-06-25T09:25:00+02:00"
+    recorded_by: bsp-m
+
+  - id: flex:membership/UVA-RUBIERA-02/LOAD-RUBIERA-A
+    aggregate: flex:node/UVA-RUBIERA-02
+    resource: flex:asset/LOAD-RUBIERA-A
+    enabled_quantity_contribution: 40.0
+    dso_reference: EDIS-UVA-RUBIERA-02
+    valid_from: "2026-07-01T00:00:00+02:00"
+    recorded_at: "2026-06-25T09:25:00+02:00"
+    recorded_by: bsp-m
+
+  - id: flex:membership/UVA-RUBIERA-02/LOAD-RUBIERA-B
+    aggregate: flex:node/UVA-RUBIERA-02
+    resource: flex:asset/LOAD-RUBIERA-B
+    enabled_quantity_contribution: 60.0
+    dso_reference: EDIS-UVA-RUBIERA-02
+    valid_from: "2026-07-01T00:00:00+02:00"
+    recorded_at: "2026-06-25T09:25:00+02:00"
+    recorded_by: bsp-m
+
+  - id: flex:membership/UVA-RUBIERA-02/PV-RUBIERA-A
+    aggregate: flex:node/UVA-RUBIERA-02
+    resource: flex:asset/PV-RUBIERA-A
+    enabled_quantity_contribution: 160.0
+    dso_reference: EDIS-UVA-RUBIERA-02
+    valid_from: "2026-07-01T00:00:00+02:00"
+    recorded_at: "2026-06-25T09:25:00+02:00"
+    recorded_by: bsp-m
+
+  - id: flex:membership/UVA-RUBIERA-02/PV-RUBIERA-B
+    aggregate: flex:node/UVA-RUBIERA-02
+    resource: flex:asset/PV-RUBIERA-B
+    enabled_quantity_contribution: 230.0
+    dso_reference: EDIS-UVA-RUBIERA-02
+    valid_from: "2026-07-01T00:00:00+02:00"
+    recorded_at: "2026-06-25T09:25:00+02:00"
+    recorded_by: bsp-m

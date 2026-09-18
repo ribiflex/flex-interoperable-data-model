@@ -1,0 +1,1431 @@
+@prefix flex: <https://example.org/flexibility/> .
+@prefix s4ener: <https://saref.etsi.org/saref4ener/> .
+@prefix saref: <https://saref.etsi.org/core/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<https://example.org/flexibility/asset/EVCS-RUBIERA-A/EVSE-1> a flex:Evse ;
+    flex:connector_count 1 ;
+    flex:connector_types "TYPE2" ;
+    flex:creation_date "2025-04-01T00:00:00+02:00"^^xsd:dateTime ;
+    flex:current_type s4ener:MainsSinglePhase ;
+    flex:ev_state_of_charge <https://example.org/flexibility/prop/EVCS-RUBIERA-A/EVSE-1/ev_state_of_charge> ;
+    flex:evse_number 1 ;
+    flex:max_current 26.0 ;
+    flex:max_power 6.0 ;
+    flex:min_current 6.0 ;
+    flex:name "EVSE 1 Magazzino Rubiera" ;
+    flex:serial_number "ABB-TAC-RUB-A-01-E1" .
+
+<https://example.org/flexibility/asset/EVCS-RUBIERA-A/EVSE-2> a flex:Evse ;
+    flex:connector_count 1 ;
+    flex:connector_types "TYPE2" ;
+    flex:creation_date "2025-04-01T00:00:00+02:00"^^xsd:dateTime ;
+    flex:current_type s4ener:MainsSinglePhase ;
+    flex:evse_number 2 ;
+    flex:max_current 26.0 ;
+    flex:max_power 6.0 ;
+    flex:min_current 6.0 ;
+    flex:name "EVSE 2 Magazzino Rubiera" ;
+    flex:serial_number "ABB-TAC-RUB-A-01-E2" .
+
+<https://example.org/flexibility/asset/EVCS-RUBIERA-B/EVSE-1> a flex:Evse ;
+    flex:connector_count 1 ;
+    flex:connector_types "TYPE2" ;
+    flex:creation_date "2023-09-15T00:00:00+02:00"^^xsd:dateTime ;
+    flex:current_type s4ener:Mains3Phase ;
+    flex:evse_number 1 ;
+    flex:max_current 32.0 ;
+    flex:max_power 22.0 ;
+    flex:min_current 6.0 ;
+    flex:name "EVSE 1 Stabilimento Rubiera" ;
+    flex:serial_number "ABB-TAC-RUB-B-01-E1" .
+
+<https://example.org/flexibility/asset/EVCS-RUBIERA-B/EVSE-2> a flex:Evse ;
+    flex:connector_count 1 ;
+    flex:connector_types "TYPE2" ;
+    flex:creation_date "2023-09-15T00:00:00+02:00"^^xsd:dateTime ;
+    flex:current_type s4ener:Mains3Phase ;
+    flex:evse_number 2 ;
+    flex:max_current 32.0 ;
+    flex:max_power 22.0 ;
+    flex:min_current 6.0 ;
+    flex:name "EVSE 2 Stabilimento Rubiera" ;
+    flex:serial_number "ABB-TAC-RUB-B-01-E2" .
+
+<https://example.org/flexibility/cap/EVCS-RUBIERA-A/ACTIVE-IMPORT> a flex:ModulationCapability ;
+    flex:direction "IMPORT" ;
+    flex:max_power 12.0 ;
+    flex:max_schedule_points 24 ;
+    flex:min_command_interval "PT30S"^^xsd:duration ;
+    flex:min_modulation_duration "PT15M"^^xsd:duration ;
+    flex:min_power 3.0 ;
+    flex:name "Riduzione della potenza di ricarica per EVSE" ;
+    flex:power_type "ACTIVE" ;
+    flex:ramp_rate_kw_per_min 6.0 ;
+    flex:resource <https://example.org/flexibility/asset/EVCS-RUBIERA-A> ;
+    flex:response_time "PT20S"^^xsd:duration ;
+    flex:setpoint_step 0.1000000000000000055511151231257827021181583404541015625 ;
+    flex:setpoint_unit "KILOWATT" ;
+    flex:supports_suspension true .
+
+<https://example.org/flexibility/cap/EVCS-RUBIERA-B/ACTIVE-IMPORT> a flex:ModulationCapability ;
+    flex:direction "IMPORT" ;
+    flex:max_power 44.0 ;
+    flex:max_schedule_points 1 ;
+    flex:min_command_interval "PT30S"^^xsd:duration ;
+    flex:min_modulation_duration "PT15M"^^xsd:duration ;
+    flex:min_power 10.0 ;
+    flex:name "Riduzione della potenza di ricarica di stazione" ;
+    flex:power_type "ACTIVE" ;
+    flex:ramp_rate_kw_per_min 20.0 ;
+    flex:resource <https://example.org/flexibility/asset/EVCS-RUBIERA-B> ;
+    flex:response_time "PT20S"^^xsd:duration ;
+    flex:setpoint_unit "KILOWATT" ;
+    flex:supports_suspension true .
+
+<https://example.org/flexibility/cap/LOAD-RUBIERA-A/ACTIVE-IMPORT> a flex:ModulationCapability ;
+    flex:direction "IMPORT" ;
+    flex:max_modulation_duration "PT2H"^^xsd:duration ;
+    flex:max_power 40.0 ;
+    flex:min_modulation_duration "PT30M"^^xsd:duration ;
+    flex:min_power 10.0 ;
+    flex:name "Differimento dei cicli di compressione (inerzia termica cella)" ;
+    flex:power_type "ACTIVE" ;
+    flex:ramp_rate_kw_per_min 15.0 ;
+    flex:recovery_period "PT1H"^^xsd:duration ;
+    flex:resource <https://example.org/flexibility/asset/LOAD-RUBIERA-A> ;
+    flex:response_time "PT2M"^^xsd:duration .
+
+<https://example.org/flexibility/cap/LOAD-RUBIERA-B/ACTIVE-IMPORT> a flex:ModulationCapability ;
+    flex:direction "IMPORT" ;
+    flex:max_modulation_duration "PT1H"^^xsd:duration ;
+    flex:max_power 60.0 ;
+    flex:min_modulation_duration "PT15M"^^xsd:duration ;
+    flex:min_power 15.0 ;
+    flex:name "Riduzione del set-point dei compressori d'aria" ;
+    flex:power_type "ACTIVE" ;
+    flex:ramp_rate_kw_per_min 20.0 ;
+    flex:recovery_period "PT30M"^^xsd:duration ;
+    flex:resource <https://example.org/flexibility/asset/LOAD-RUBIERA-B> ;
+    flex:response_time "PT1M"^^xsd:duration .
+
+<https://example.org/flexibility/cap/POD-RUBIERA-A/ACTIVE-IMPORT> a flex:ModulationCapability ;
+    flex:direction "IMPORT" ;
+    flex:max_modulation_duration "PT2H"^^xsd:duration ;
+    flex:max_power 100.0 ;
+    flex:min_modulation_duration "PT15M"^^xsd:duration ;
+    flex:min_power 20.0 ;
+    flex:name "Riduzione del prelievo (illuminazione, HVAC uffici)" ;
+    flex:power_type "ACTIVE" ;
+    flex:ramp_rate_kw_per_min 20.0 ;
+    flex:resource <https://example.org/flexibility/asset/POD-RUBIERA-A> ;
+    flex:response_time "PT1M"^^xsd:duration .
+
+<https://example.org/flexibility/cap/POD-RUBIERA-B/ACTIVE-IMPORT> a flex:ModulationCapability ;
+    flex:direction "IMPORT" ;
+    flex:max_modulation_duration "PT2H"^^xsd:duration ;
+    flex:max_power 220.0 ;
+    flex:min_modulation_duration "PT15M"^^xsd:duration ;
+    flex:min_power 40.0 ;
+    flex:name "Riduzione del prelievo (linee di produzione non critiche)" ;
+    flex:power_type "ACTIVE" ;
+    flex:ramp_rate_kw_per_min 40.0 ;
+    flex:resource <https://example.org/flexibility/asset/POD-RUBIERA-B> ;
+    flex:response_time "PT1M"^^xsd:duration .
+
+<https://example.org/flexibility/cap/PV-RUBIERA-A/ACTIVE-EXPORT> a flex:ModulationCapability ;
+    flex:direction "EXPORT" ;
+    flex:max_power 160.0 ;
+    flex:min_power 10.0 ;
+    flex:name "Modulazione della produzione" ;
+    flex:power_type "ACTIVE" ;
+    flex:ramp_rate_kw_per_min 80.0 ;
+    flex:resource <https://example.org/flexibility/asset/PV-RUBIERA-A> ;
+    flex:response_time "PT10S"^^xsd:duration .
+
+<https://example.org/flexibility/cap/PV-RUBIERA-B/ACTIVE-EXPORT> a flex:ModulationCapability ;
+    flex:direction "EXPORT" ;
+    flex:max_power 230.0 ;
+    flex:min_power 15.0 ;
+    flex:name "Modulazione della produzione" ;
+    flex:power_type "ACTIVE" ;
+    flex:ramp_rate_kw_per_min 110.0 ;
+    flex:resource <https://example.org/flexibility/asset/PV-RUBIERA-B> ;
+    flex:response_time "PT10S"^^xsd:duration .
+
+<https://example.org/flexibility/cap/UVA-RUBIERA-02/ACTIVE-EXPORT> a flex:ModulationCapability ;
+    flex:direction "EXPORT" ;
+    flex:max_modulation_duration "PT4H"^^xsd:duration ;
+    flex:max_power 390.0 ;
+    flex:min_modulation_duration "PT15M"^^xsd:duration ;
+    flex:min_power 30.0 ;
+    flex:name "Modulazione della produzione FV in salita" ;
+    flex:power_type "ACTIVE" ;
+    flex:ramp_rate_kw_per_min 80.0 ;
+    flex:recovery_period "PT1H"^^xsd:duration ;
+    flex:resource <https://example.org/flexibility/node/UVA-RUBIERA-02> ;
+    flex:response_time "PT20S"^^xsd:duration .
+
+<https://example.org/flexibility/cap/UVA-RUBIERA-02/ACTIVE-IMPORT> a flex:ModulationCapability ;
+    flex:direction "IMPORT" ;
+    flex:max_modulation_duration "PT2H"^^xsd:duration ;
+    flex:max_power 460.0 ;
+    flex:min_modulation_duration "PT15M"^^xsd:duration ;
+    flex:min_power 90.0 ;
+    flex:name "Riduzione del prelievo aggregata" ;
+    flex:power_type "ACTIVE" ;
+    flex:ramp_rate_kw_per_min 70.0 ;
+    flex:recovery_period "PT2H"^^xsd:duration ;
+    flex:resource <https://example.org/flexibility/node/UVA-RUBIERA-02> ;
+    flex:response_time "PT1M"^^xsd:duration .
+
+<https://example.org/flexibility/consent/POD-RUBIERA-A/1> a flex:EndUserConsent ;
+    flex:agreed_max_power 100.0 ;
+    flex:consent_document_ref "DOC-ADE-2026-0301" ;
+    flex:end_user_ref "Logistica Rubiera Srl" ;
+    flex:recorded_at "2026-06-20T10:00:00+02:00"^^xsd:dateTime ;
+    flex:recorded_by "portal" ;
+    flex:resource <https://example.org/flexibility/asset/POD-RUBIERA-A> ;
+    flex:valid_from "2026-06-20T00:00:00+02:00"^^xsd:dateTime .
+
+<https://example.org/flexibility/consent/POD-RUBIERA-B/1> a flex:EndUserConsent ;
+    flex:agreed_max_power 220.0 ;
+    flex:consent_document_ref "DOC-ADE-2026-0302" ;
+    flex:end_user_ref "Manifattura Rubiera SpA" ;
+    flex:recorded_at "2026-06-20T10:05:00+02:00"^^xsd:dateTime ;
+    flex:recorded_by "portal" ;
+    flex:resource <https://example.org/flexibility/asset/POD-RUBIERA-B> ;
+    flex:valid_from "2026-06-20T00:00:00+02:00"^^xsd:dateTime .
+
+<https://example.org/flexibility/enrollment/EVCS-RUBIERA-A/1> a flex:FlexEnrollment ;
+    flex:enabled_quantity_kw 12.0 ;
+    flex:enrollment_status "QUALIFIED" ;
+    flex:grid_connection_point "CP-REGGIO-NORD-F4" ;
+    flex:market_profile <https://example.org/flexibility/profile/EDIS-2026-B> ;
+    flex:perimeter <https://example.org/flexibility/perimeter/CP-REGGIO-NORD/F4> ;
+    flex:power_types "ACTIVE" ;
+    flex:recorded_at "2026-06-25T09:10:00+02:00"^^xsd:dateTime ;
+    flex:recorded_by "bsp-m" ;
+    flex:resource <https://example.org/flexibility/asset/EVCS-RUBIERA-A> ;
+    flex:valid_from "2026-07-01T00:00:00+02:00"^^xsd:dateTime .
+
+<https://example.org/flexibility/enrollment/EVCS-RUBIERA-B/1> a flex:FlexEnrollment ;
+    flex:enabled_quantity_kw 44.0 ;
+    flex:enrollment_status "QUALIFIED" ;
+    flex:grid_connection_point "CP-REGGIO-NORD-F4" ;
+    flex:market_profile <https://example.org/flexibility/profile/EDIS-2026-B> ;
+    flex:perimeter <https://example.org/flexibility/perimeter/CP-REGGIO-NORD/F4> ;
+    flex:power_types "ACTIVE" ;
+    flex:recorded_at "2026-06-25T09:10:00+02:00"^^xsd:dateTime ;
+    flex:recorded_by "bsp-m" ;
+    flex:resource <https://example.org/flexibility/asset/EVCS-RUBIERA-B> ;
+    flex:valid_from "2026-07-01T00:00:00+02:00"^^xsd:dateTime .
+
+<https://example.org/flexibility/enrollment/LOAD-RUBIERA-A/1> a flex:FlexEnrollment ;
+    flex:enabled_quantity_kw 40.0 ;
+    flex:enrollment_status "QUALIFIED" ;
+    flex:grid_connection_point "CP-REGGIO-NORD-F4" ;
+    flex:market_profile <https://example.org/flexibility/profile/EDIS-2026-B> ;
+    flex:perimeter <https://example.org/flexibility/perimeter/CP-REGGIO-NORD/F4> ;
+    flex:power_types "ACTIVE" ;
+    flex:recorded_at "2026-06-25T09:15:00+02:00"^^xsd:dateTime ;
+    flex:recorded_by "bsp-m" ;
+    flex:resource <https://example.org/flexibility/asset/LOAD-RUBIERA-A> ;
+    flex:valid_from "2026-07-01T00:00:00+02:00"^^xsd:dateTime .
+
+<https://example.org/flexibility/enrollment/LOAD-RUBIERA-B/1> a flex:FlexEnrollment ;
+    flex:enabled_quantity_kw 60.0 ;
+    flex:enrollment_status "QUALIFIED" ;
+    flex:grid_connection_point "CP-REGGIO-NORD-F4" ;
+    flex:market_profile <https://example.org/flexibility/profile/EDIS-2026-B> ;
+    flex:perimeter <https://example.org/flexibility/perimeter/CP-REGGIO-NORD/F4> ;
+    flex:power_types "ACTIVE" ;
+    flex:recorded_at "2026-06-25T09:15:00+02:00"^^xsd:dateTime ;
+    flex:recorded_by "bsp-m" ;
+    flex:resource <https://example.org/flexibility/asset/LOAD-RUBIERA-B> ;
+    flex:valid_from "2026-07-01T00:00:00+02:00"^^xsd:dateTime .
+
+<https://example.org/flexibility/enrollment/POD-RUBIERA-A/1> a flex:FlexEnrollment ;
+    flex:enabled_quantity_kw 100.0 ;
+    flex:enrollment_status "QUALIFIED" ;
+    flex:grid_connection_point "CP-REGGIO-NORD-F4" ;
+    flex:market_profile <https://example.org/flexibility/profile/EDIS-2026-B> ;
+    flex:perimeter <https://example.org/flexibility/perimeter/CP-REGGIO-NORD/F4> ;
+    flex:power_types "ACTIVE" ;
+    flex:recorded_at "2026-06-25T09:05:00+02:00"^^xsd:dateTime ;
+    flex:recorded_by "bsp-m" ;
+    flex:resource <https://example.org/flexibility/asset/POD-RUBIERA-A> ;
+    flex:valid_from "2026-07-01T00:00:00+02:00"^^xsd:dateTime .
+
+<https://example.org/flexibility/enrollment/POD-RUBIERA-B/1> a flex:FlexEnrollment ;
+    flex:enabled_quantity_kw 220.0 ;
+    flex:enrollment_status "QUALIFIED" ;
+    flex:grid_connection_point "CP-REGGIO-NORD-F4" ;
+    flex:market_profile <https://example.org/flexibility/profile/EDIS-2026-B> ;
+    flex:perimeter <https://example.org/flexibility/perimeter/CP-REGGIO-NORD/F4> ;
+    flex:power_types "ACTIVE" ;
+    flex:recorded_at "2026-06-25T09:05:00+02:00"^^xsd:dateTime ;
+    flex:recorded_by "bsp-m" ;
+    flex:resource <https://example.org/flexibility/asset/POD-RUBIERA-B> ;
+    flex:valid_from "2026-07-01T00:00:00+02:00"^^xsd:dateTime .
+
+<https://example.org/flexibility/enrollment/PV-RUBIERA-A/1> a flex:FlexEnrollment ;
+    flex:enabled_quantity_kw 160.0 ;
+    flex:enrollment_status "QUALIFIED" ;
+    flex:grid_connection_point "CP-REGGIO-NORD-F4" ;
+    flex:market_profile <https://example.org/flexibility/profile/EDIS-2026-B> ;
+    flex:perimeter <https://example.org/flexibility/perimeter/CP-REGGIO-NORD/F4> ;
+    flex:power_types "ACTIVE" ;
+    flex:recorded_at "2026-06-25T09:20:00+02:00"^^xsd:dateTime ;
+    flex:recorded_by "bsp-m" ;
+    flex:resource <https://example.org/flexibility/asset/PV-RUBIERA-A> ;
+    flex:valid_from "2026-07-01T00:00:00+02:00"^^xsd:dateTime .
+
+<https://example.org/flexibility/enrollment/PV-RUBIERA-B/1> a flex:FlexEnrollment ;
+    flex:enabled_quantity_kw 230.0 ;
+    flex:enrollment_status "QUALIFIED" ;
+    flex:grid_connection_point "CP-REGGIO-NORD-F4" ;
+    flex:market_profile <https://example.org/flexibility/profile/EDIS-2026-B> ;
+    flex:perimeter <https://example.org/flexibility/perimeter/CP-REGGIO-NORD/F4> ;
+    flex:power_types "ACTIVE" ;
+    flex:recorded_at "2026-06-25T09:20:00+02:00"^^xsd:dateTime ;
+    flex:recorded_by "bsp-m" ;
+    flex:resource <https://example.org/flexibility/asset/PV-RUBIERA-B> ;
+    flex:valid_from "2026-07-01T00:00:00+02:00"^^xsd:dateTime .
+
+<https://example.org/flexibility/enrollment/UVA-RUBIERA-02/1> a flex:FlexEnrollment ;
+    flex:dso_reference "EDIS-UVA-5210" ;
+    flex:enabled_quantity_kw 460.0 ;
+    flex:enrollment_status "QUALIFIED" ;
+    flex:grid_connection_point "CP-REGGIO-NORD-F4" ;
+    flex:market_profile <https://example.org/flexibility/profile/EDIS-2026-B> ;
+    flex:perimeter <https://example.org/flexibility/perimeter/CP-REGGIO-NORD/F4> ;
+    flex:power_types "ACTIVE" ;
+    flex:recorded_at "2026-06-25T09:00:00+02:00"^^xsd:dateTime ;
+    flex:recorded_by "dso-gateway" ;
+    flex:resource <https://example.org/flexibility/node/UVA-RUBIERA-02> ;
+    flex:valid_from "2026-07-01T00:00:00+02:00"^^xsd:dateTime .
+
+<https://example.org/flexibility/membership/UVA-RUBIERA-02/EVCS-RUBIERA-A> a flex:AggregateMembership ;
+    flex:aggregate <https://example.org/flexibility/node/UVA-RUBIERA-02> ;
+    flex:dso_reference "EDIS-UVA-RUBIERA-02" ;
+    flex:enabled_quantity_contribution 12.0 ;
+    flex:recorded_at "2026-06-25T09:25:00+02:00"^^xsd:dateTime ;
+    flex:recorded_by "bsp-m" ;
+    flex:resource <https://example.org/flexibility/asset/EVCS-RUBIERA-A> ;
+    flex:valid_from "2026-07-01T00:00:00+02:00"^^xsd:dateTime .
+
+<https://example.org/flexibility/membership/UVA-RUBIERA-02/EVCS-RUBIERA-B> a flex:AggregateMembership ;
+    flex:aggregate <https://example.org/flexibility/node/UVA-RUBIERA-02> ;
+    flex:dso_reference "EDIS-UVA-RUBIERA-02" ;
+    flex:enabled_quantity_contribution 44.0 ;
+    flex:recorded_at "2026-06-25T09:25:00+02:00"^^xsd:dateTime ;
+    flex:recorded_by "bsp-m" ;
+    flex:resource <https://example.org/flexibility/asset/EVCS-RUBIERA-B> ;
+    flex:valid_from "2026-07-01T00:00:00+02:00"^^xsd:dateTime .
+
+<https://example.org/flexibility/membership/UVA-RUBIERA-02/LOAD-RUBIERA-A> a flex:AggregateMembership ;
+    flex:aggregate <https://example.org/flexibility/node/UVA-RUBIERA-02> ;
+    flex:dso_reference "EDIS-UVA-RUBIERA-02" ;
+    flex:enabled_quantity_contribution 40.0 ;
+    flex:recorded_at "2026-06-25T09:25:00+02:00"^^xsd:dateTime ;
+    flex:recorded_by "bsp-m" ;
+    flex:resource <https://example.org/flexibility/asset/LOAD-RUBIERA-A> ;
+    flex:valid_from "2026-07-01T00:00:00+02:00"^^xsd:dateTime .
+
+<https://example.org/flexibility/membership/UVA-RUBIERA-02/LOAD-RUBIERA-B> a flex:AggregateMembership ;
+    flex:aggregate <https://example.org/flexibility/node/UVA-RUBIERA-02> ;
+    flex:dso_reference "EDIS-UVA-RUBIERA-02" ;
+    flex:enabled_quantity_contribution 60.0 ;
+    flex:recorded_at "2026-06-25T09:25:00+02:00"^^xsd:dateTime ;
+    flex:recorded_by "bsp-m" ;
+    flex:resource <https://example.org/flexibility/asset/LOAD-RUBIERA-B> ;
+    flex:valid_from "2026-07-01T00:00:00+02:00"^^xsd:dateTime .
+
+<https://example.org/flexibility/membership/UVA-RUBIERA-02/POD-RUBIERA-A> a flex:AggregateMembership ;
+    flex:aggregate <https://example.org/flexibility/node/UVA-RUBIERA-02> ;
+    flex:dso_reference "EDIS-UVA-RUBIERA-02" ;
+    flex:enabled_quantity_contribution 100.0 ;
+    flex:recorded_at "2026-06-25T09:25:00+02:00"^^xsd:dateTime ;
+    flex:recorded_by "bsp-m" ;
+    flex:resource <https://example.org/flexibility/asset/POD-RUBIERA-A> ;
+    flex:valid_from "2026-07-01T00:00:00+02:00"^^xsd:dateTime .
+
+<https://example.org/flexibility/membership/UVA-RUBIERA-02/POD-RUBIERA-B> a flex:AggregateMembership ;
+    flex:aggregate <https://example.org/flexibility/node/UVA-RUBIERA-02> ;
+    flex:dso_reference "EDIS-UVA-RUBIERA-02" ;
+    flex:enabled_quantity_contribution 220.0 ;
+    flex:recorded_at "2026-06-25T09:25:00+02:00"^^xsd:dateTime ;
+    flex:recorded_by "bsp-m" ;
+    flex:resource <https://example.org/flexibility/asset/POD-RUBIERA-B> ;
+    flex:valid_from "2026-07-01T00:00:00+02:00"^^xsd:dateTime .
+
+<https://example.org/flexibility/membership/UVA-RUBIERA-02/PV-RUBIERA-A> a flex:AggregateMembership ;
+    flex:aggregate <https://example.org/flexibility/node/UVA-RUBIERA-02> ;
+    flex:dso_reference "EDIS-UVA-RUBIERA-02" ;
+    flex:enabled_quantity_contribution 160.0 ;
+    flex:recorded_at "2026-06-25T09:25:00+02:00"^^xsd:dateTime ;
+    flex:recorded_by "bsp-m" ;
+    flex:resource <https://example.org/flexibility/asset/PV-RUBIERA-A> ;
+    flex:valid_from "2026-07-01T00:00:00+02:00"^^xsd:dateTime .
+
+<https://example.org/flexibility/membership/UVA-RUBIERA-02/PV-RUBIERA-B> a flex:AggregateMembership ;
+    flex:aggregate <https://example.org/flexibility/node/UVA-RUBIERA-02> ;
+    flex:dso_reference "EDIS-UVA-RUBIERA-02" ;
+    flex:enabled_quantity_contribution 230.0 ;
+    flex:recorded_at "2026-06-25T09:25:00+02:00"^^xsd:dateTime ;
+    flex:recorded_by "bsp-m" ;
+    flex:resource <https://example.org/flexibility/asset/PV-RUBIERA-B> ;
+    flex:valid_from "2026-07-01T00:00:00+02:00"^^xsd:dateTime .
+
+<https://example.org/flexibility/param/EDIS-2026-B/nomination_deadline> a flex:ProfileParameter ;
+    flex:key "nomination_deadline" ;
+    flex:market_profile <https://example.org/flexibility/profile/EDIS-2026-B> ;
+    flex:value "PT12H" .
+
+<https://example.org/flexibility/param/EDIS-2026-B/settlement_tolerance_percent> a flex:ProfileParameter ;
+    flex:key "settlement_tolerance_percent" ;
+    flex:market_profile <https://example.org/flexibility/profile/EDIS-2026-B> ;
+    flex:uom "PERCENT" ;
+    flex:value "10" .
+
+<https://example.org/flexibility/param/EDIS-2026-B/underdelivery_penalty_eur_per_kwh> a flex:ProfileParameter ;
+    flex:key "underdelivery_penalty_eur_per_kwh" ;
+    flex:market_profile <https://example.org/flexibility/profile/EDIS-2026-B> ;
+    flex:uom s4ener:EuroPerKilowattHour ;
+    flex:value "0.22" .
+
+<https://example.org/flexibility/threshold/EDIS-2026-B/ACTIVE-EXPORT> a flex:ParticipationThreshold ;
+    flex:direction "EXPORT" ;
+    flex:market_profile <https://example.org/flexibility/profile/EDIS-2026-B> ;
+    flex:min_power 25.0 ;
+    flex:power_type "ACTIVE" .
+
+<https://example.org/flexibility/threshold/EDIS-2026-B/ACTIVE-IMPORT> a flex:ParticipationThreshold ;
+    flex:direction "IMPORT" ;
+    flex:market_profile <https://example.org/flexibility/profile/EDIS-2026-B> ;
+    flex:min_power 50.0 ;
+    flex:power_type "ACTIVE" .
+
+<https://example.org/flexibility/origin/CP-REGGIO-NORD/ambient_temperature/ACTUAL> a s4ener:TimeSeries ;
+    flex:authority "DSO" ;
+    flex:name "Temperatura ambiente Cabina Primaria Reggio Emilia Nord" ;
+    flex:property <https://example.org/flexibility/prop/CP-REGGIO-NORD/ambient_temperature> ;
+    flex:series_key "substation/cp-reggio-nord/ambient_temperature#v1" ;
+    flex:source "cp-scada" ;
+    flex:temporal_resolution "PT15M"^^xsd:duration ;
+    flex:topic "substation/cp-reggio-nord/ambient_temperature" ;
+    flex:type s4ener:Measured ;
+    flex:usage "EXPECTED" ;
+    flex:version 1 .
+
+<https://example.org/flexibility/origin/CP-REGGIO-NORD/exported_active_energy/ACTUAL_1HOUR> a s4ener:TimeSeries ;
+    flex:authority "DSO" ;
+    flex:name "Energia immessa verso il sovraordinato Cabina Primaria Reggio Emilia Nord" ;
+    flex:property <https://example.org/flexibility/prop/CP-REGGIO-NORD/exported_active_energy> ;
+    flex:series_key "substation/cp-reggio-nord/exported_active_energy#v1" ;
+    flex:source "dso-metering-feed" ;
+    flex:temporal_resolution "PT1H"^^xsd:duration ;
+    flex:topic "substation/cp-reggio-nord/exported_active_energy" ;
+    flex:type "ACTUAL_1HOUR" ;
+    flex:usage s4ener:Production ;
+    flex:version 1 .
+
+<https://example.org/flexibility/origin/CP-REGGIO-NORD/flexibility_demand/FORECASTED> a s4ener:TimeSeries ;
+    flex:authority "DSO" ;
+    flex:name "Domanda di flessibilita' attesa Cabina Primaria Reggio Emilia Nord" ;
+    flex:producer "dso-flex-planner" ;
+    flex:property <https://example.org/flexibility/prop/CP-REGGIO-NORD/flexibility_demand> ;
+    flex:series_key "perimeter/cp-reggio-nord/flexibility_demand#v4" ;
+    flex:source "dso-flex-planner" ;
+    flex:temporal_resolution "PT1H"^^xsd:duration ;
+    flex:topic "perimeter/cp-reggio-nord/flexibility_demand" ;
+    flex:type "FORECASTED" ;
+    flex:usage "EXPECTED" ;
+    flex:valid_from "2026-07-01T00:00:00+02:00"^^xsd:dateTime ;
+    flex:version 4 .
+
+<https://example.org/flexibility/origin/CP-REGGIO-NORD/imported_active_energy/ACTUAL_1HOUR> a s4ener:TimeSeries ;
+    flex:authority "DSO" ;
+    flex:name "Energia prelevata dal sovraordinato Cabina Primaria Reggio Emilia Nord" ;
+    flex:property <https://example.org/flexibility/prop/CP-REGGIO-NORD/imported_active_energy> ;
+    flex:series_key "substation/cp-reggio-nord/imported_active_energy#v1" ;
+    flex:source "dso-metering-feed" ;
+    flex:temporal_resolution "PT1H"^^xsd:duration ;
+    flex:topic "substation/cp-reggio-nord/imported_active_energy" ;
+    flex:type "ACTUAL_1HOUR" ;
+    flex:usage s4ener:Consumption ;
+    flex:version 1 .
+
+<https://example.org/flexibility/origin/CP-REGGIO-NORD/produced_active_energy/ACTUAL_1HOUR> a s4ener:TimeSeries ;
+    flex:authority "DSO" ;
+    flex:name "Energia immessa Cabina Primaria Reggio Emilia Nord" ;
+    flex:property <https://example.org/flexibility/prop/CP-REGGIO-NORD/produced_active_energy> ;
+    flex:series_key "substation/cp-reggio-nord/produced_active_energy#v1" ;
+    flex:source "dso-metering-feed" ;
+    flex:temporal_resolution "PT1H"^^xsd:duration ;
+    flex:topic "substation/cp-reggio-nord/produced_active_energy" ;
+    flex:type "ACTUAL_1HOUR" ;
+    flex:usage s4ener:Production ;
+    flex:version 1 .
+
+<https://example.org/flexibility/origin/EVCS-RUBIERA-A/EVSE-1/ev_state_of_charge/ACTUAL> a s4ener:TimeSeries ;
+    flex:authority "BSP" ;
+    flex:name "Stato di carica del veicolo EVCS-RUBIERA-A EVSE-1" ;
+    flex:property <https://example.org/flexibility/prop/EVCS-RUBIERA-A/EVSE-1/ev_state_of_charge> ;
+    flex:series_key "ev/rubiera-a/evse-1/ev_state_of_charge#v1" ;
+    flex:source "ocpp-connector" ;
+    flex:temporal_resolution "PT30S"^^xsd:duration ;
+    flex:topic "ev/rubiera-a/evse-1/ev_state_of_charge" ;
+    flex:type s4ener:Measured ;
+    flex:usage "EXPECTED" ;
+    flex:version 1 .
+
+<https://example.org/flexibility/origin/EVCS-RUBIERA-A/delivered_session_energy/ACTUAL_15MINUTES> a s4ener:TimeSeries ;
+    flex:authority "BSP" ;
+    flex:name "Energia erogata in sessione EVCS-RUBIERA-A" ;
+    flex:property <https://example.org/flexibility/prop/EVCS-RUBIERA-A/delivered_session_energy> ;
+    flex:series_key "ev/rubiera-a/delivered_session_energy#v1" ;
+    flex:source "ems-gateway" ;
+    flex:temporal_resolution "PT15M"^^xsd:duration ;
+    flex:topic "ev/rubiera-a/delivered_session_energy" ;
+    flex:type "ACTUAL_15MINUTES" ;
+    flex:usage "DELIVERED" ;
+    flex:version 1 .
+
+<https://example.org/flexibility/origin/EVCS-RUBIERA-A/estimated_downflex/ESTIMATED> a s4ener:TimeSeries ;
+    flex:authority "BSP" ;
+    flex:name "Flessibilita' in discesa stimata EVCS-RUBIERA-A" ;
+    flex:property <https://example.org/flexibility/prop/EVCS-RUBIERA-A/estimated_downflex> ;
+    flex:series_key "ev/rubiera-a/estimated_downflex#v1" ;
+    flex:source "ems-gateway" ;
+    flex:temporal_resolution "PT15M"^^xsd:duration ;
+    flex:topic "ev/rubiera-a/estimated_downflex" ;
+    flex:type "ESTIMATED" ;
+    flex:usage s4ener:Downflex ;
+    flex:version 1 .
+
+<https://example.org/flexibility/origin/EVCS-RUBIERA-A/session_power/ACTUAL> a s4ener:TimeSeries ;
+    flex:authority "BSP" ;
+    flex:name "Misura di sessione EVCS-RUBIERA-A" ;
+    flex:property <https://example.org/flexibility/prop/EVCS-RUBIERA-A/session_power> ;
+    flex:series_key "ev/rubiera-a/session_power#v1" ;
+    flex:source "ocpp-csms" ;
+    flex:temporal_resolution "PT1M"^^xsd:duration ;
+    flex:topic "ev/rubiera-a/session_power" ;
+    flex:type s4ener:Measured ;
+    flex:usage s4ener:Consumption ;
+    flex:version 1 .
+
+<https://example.org/flexibility/origin/EVCS-RUBIERA-B/estimated_downflex/ESTIMATED> a s4ener:TimeSeries ;
+    flex:authority "BSP" ;
+    flex:name "Flessibilita' in discesa stimata EVCS-RUBIERA-B" ;
+    flex:property <https://example.org/flexibility/prop/EVCS-RUBIERA-B/estimated_downflex> ;
+    flex:series_key "ev/rubiera-b/estimated_downflex#v1" ;
+    flex:source "ems-gateway" ;
+    flex:temporal_resolution "PT15M"^^xsd:duration ;
+    flex:topic "ev/rubiera-b/estimated_downflex" ;
+    flex:type "ESTIMATED" ;
+    flex:usage s4ener:Downflex ;
+    flex:version 1 .
+
+<https://example.org/flexibility/origin/EVCS-RUBIERA-B/session_power/ACTUAL_15MINUTES> a s4ener:TimeSeries ;
+    flex:authority "BSP" ;
+    flex:name "Potenza di sessione EVCS-RUBIERA-B" ;
+    flex:property <https://example.org/flexibility/prop/EVCS-RUBIERA-B/session_power> ;
+    flex:series_key "ev/rubiera-b/session_power#v1" ;
+    flex:source "ems-gateway" ;
+    flex:temporal_resolution "PT1M"^^xsd:duration ;
+    flex:topic "ev/rubiera-b/session_power" ;
+    flex:type "ACTUAL_15MINUTES" ;
+    flex:usage s4ener:Consumption ;
+    flex:version 1 .
+
+<https://example.org/flexibility/origin/EVCS-RUBIERA-B/standby_state/ACTUAL> a s4ener:TimeSeries ;
+    flex:authority "BSP" ;
+    flex:name "Stato di sospensione EVCS-RUBIERA-B" ;
+    flex:property <https://example.org/flexibility/prop/EVCS-RUBIERA-B/standby_state> ;
+    flex:series_key "ev/rubiera-b/standby_state#v1" ;
+    flex:source "cir-connector" ;
+    flex:temporal_resolution "PT20S"^^xsd:duration ;
+    flex:topic "ev/rubiera-b/standby_state" ;
+    flex:type s4ener:Measured ;
+    flex:usage "EXPECTED" ;
+    flex:version 1 .
+
+<https://example.org/flexibility/origin/LOAD-RUBIERA-A/active_power/ACTUAL_15MINUTES> a s4ener:TimeSeries ;
+    flex:authority "BSP" ;
+    flex:name "Misura di potenza Cella Frigorifera Rubiera" ;
+    flex:property <https://example.org/flexibility/prop/LOAD-RUBIERA-A/active_power> ;
+    flex:series_key "load/rubiera-a/active_power#v1" ;
+    flex:source "ems-gateway" ;
+    flex:temporal_resolution "PT15M"^^xsd:duration ;
+    flex:topic "load/rubiera-a/active_power" ;
+    flex:type "ACTUAL_15MINUTES" ;
+    flex:usage s4ener:Consumption ;
+    flex:version 1 .
+
+<https://example.org/flexibility/origin/LOAD-RUBIERA-A/estimated_downflex/ESTIMATED> a s4ener:TimeSeries ;
+    flex:authority "BSP" ;
+    flex:name "Flessibilita' in discesa stimata LOAD-RUBIERA-A" ;
+    flex:property <https://example.org/flexibility/prop/LOAD-RUBIERA-A/estimated_downflex> ;
+    flex:series_key "load/rubiera-a/estimated_downflex#v1" ;
+    flex:source "ems-gateway" ;
+    flex:temporal_resolution "PT15M"^^xsd:duration ;
+    flex:topic "load/rubiera-a/estimated_downflex" ;
+    flex:type "ESTIMATED" ;
+    flex:usage s4ener:Downflex ;
+    flex:version 1 .
+
+<https://example.org/flexibility/origin/LOAD-RUBIERA-B/active_power/ACTUAL_15MINUTES> a s4ener:TimeSeries ;
+    flex:authority "BSP" ;
+    flex:name "Misura di potenza Linea Aria Compressa Rubiera" ;
+    flex:property <https://example.org/flexibility/prop/LOAD-RUBIERA-B/active_power> ;
+    flex:series_key "load/rubiera-b/active_power#v1" ;
+    flex:source "ems-gateway" ;
+    flex:temporal_resolution "PT15M"^^xsd:duration ;
+    flex:topic "load/rubiera-b/active_power" ;
+    flex:type "ACTUAL_15MINUTES" ;
+    flex:usage s4ener:Consumption ;
+    flex:version 1 .
+
+<https://example.org/flexibility/origin/LOAD-RUBIERA-B/estimated_downflex/ESTIMATED> a s4ener:TimeSeries ;
+    flex:authority "BSP" ;
+    flex:name "Flessibilita' in discesa stimata LOAD-RUBIERA-B" ;
+    flex:property <https://example.org/flexibility/prop/LOAD-RUBIERA-B/estimated_downflex> ;
+    flex:series_key "load/rubiera-b/estimated_downflex#v1" ;
+    flex:source "ems-gateway" ;
+    flex:temporal_resolution "PT15M"^^xsd:duration ;
+    flex:topic "load/rubiera-b/estimated_downflex" ;
+    flex:type "ESTIMATED" ;
+    flex:usage s4ener:Downflex ;
+    flex:version 1 .
+
+<https://example.org/flexibility/origin/POD-RUBIERA-A/active_power/ACTUAL_15MINUTES> a s4ener:TimeSeries ;
+    flex:authority "DSO" ;
+    flex:name "Misura di potenza POD-RUBIERA-A" ;
+    flex:property <https://example.org/flexibility/prop/POD-RUBIERA-A/active_power> ;
+    flex:series_key "pod/rubiera-a/active_power#v1" ;
+    flex:source "dso-metering-feed" ;
+    flex:temporal_resolution "PT15M"^^xsd:duration ;
+    flex:topic "pod/rubiera-a/active_power" ;
+    flex:type "ACTUAL_15MINUTES" ;
+    flex:usage s4ener:Consumption ;
+    flex:version 1 .
+
+<https://example.org/flexibility/origin/POD-RUBIERA-A/baseline_power/BASELINE> a s4ener:TimeSeries ;
+    flex:authority "BSP" ;
+    flex:name "Potenza di baseline POD-RUBIERA-A" ;
+    flex:property <https://example.org/flexibility/prop/POD-RUBIERA-A/baseline_power> ;
+    flex:series_key "pod/rubiera-a/baseline_power#v1" ;
+    flex:source "ems-gateway" ;
+    flex:temporal_resolution "PT15M"^^xsd:duration ;
+    flex:topic "pod/rubiera-a/baseline_power" ;
+    flex:type "BASELINE" ;
+    flex:usage s4ener:BaseLine ;
+    flex:version 1 .
+
+<https://example.org/flexibility/origin/POD-RUBIERA-A/estimated_downflex/ESTIMATED> a s4ener:TimeSeries ;
+    flex:authority "BSP" ;
+    flex:name "Flessibilita' in discesa stimata POD-RUBIERA-A" ;
+    flex:property <https://example.org/flexibility/prop/POD-RUBIERA-A/estimated_downflex> ;
+    flex:quantile 0.90000000000000002220446049250313080847263336181640625 ;
+    flex:series_key "pod/rubiera-a/estimated_downflex#v1" ;
+    flex:source "ems-gateway" ;
+    flex:temporal_resolution "PT15M"^^xsd:duration ;
+    flex:topic "pod/rubiera-a/estimated_downflex" ;
+    flex:type "ESTIMATED" ;
+    flex:usage s4ener:Downflex ;
+    flex:version 1 .
+
+<https://example.org/flexibility/origin/POD-RUBIERA-A/imported_active_energy/ACTUAL_15MINUTES> a s4ener:TimeSeries ;
+    flex:authority "METER_OPERATOR" ;
+    flex:name "Energia attiva prelevata POD-RUBIERA-A" ;
+    flex:property <https://example.org/flexibility/prop/POD-RUBIERA-A/imported_active_energy> ;
+    flex:series_key "pod/rubiera-a/imported_active_energy#v1" ;
+    flex:source "ems-gateway" ;
+    flex:temporal_resolution "PT1H"^^xsd:duration ;
+    flex:topic "pod/rubiera-a/imported_active_energy" ;
+    flex:type "ACTUAL_15MINUTES" ;
+    flex:usage s4ener:Consumption ;
+    flex:version 1 .
+
+<https://example.org/flexibility/origin/POD-RUBIERA-A/zone_price/FORECASTED> a s4ener:TimeSeries ;
+    flex:authority "TSO" ;
+    flex:name "Prezzo zonale NORD" ;
+    flex:property <https://example.org/flexibility/prop/POD-RUBIERA-A/zone_price> ;
+    flex:series_key "pod/rubiera-a/zone_price#v1" ;
+    flex:source "ems-gateway" ;
+    flex:temporal_resolution "PT1H"^^xsd:duration ;
+    flex:topic "pod/rubiera-a/zone_price" ;
+    flex:type "FORECASTED" ;
+    flex:usage "EXPECTED" ;
+    flex:version 1 .
+
+<https://example.org/flexibility/origin/POD-RUBIERA-B/active_power/ACTUAL_15MINUTES> a s4ener:TimeSeries ;
+    flex:authority "DSO" ;
+    flex:name "Misura di potenza POD-RUBIERA-B" ;
+    flex:property <https://example.org/flexibility/prop/POD-RUBIERA-B/active_power> ;
+    flex:series_key "pod/rubiera-b/active_power#v1" ;
+    flex:source "dso-metering-feed" ;
+    flex:temporal_resolution "PT15M"^^xsd:duration ;
+    flex:topic "pod/rubiera-b/active_power" ;
+    flex:type "ACTUAL_15MINUTES" ;
+    flex:usage s4ener:Consumption ;
+    flex:version 1 .
+
+<https://example.org/flexibility/origin/POD-RUBIERA-B/baseline_power/BASELINE> a s4ener:TimeSeries ;
+    flex:authority "BSP" ;
+    flex:name "Potenza di baseline POD-RUBIERA-B" ;
+    flex:property <https://example.org/flexibility/prop/POD-RUBIERA-B/baseline_power> ;
+    flex:series_key "pod/rubiera-b/baseline_power#v1" ;
+    flex:source "ems-gateway" ;
+    flex:temporal_resolution "PT15M"^^xsd:duration ;
+    flex:topic "pod/rubiera-b/baseline_power" ;
+    flex:type "BASELINE" ;
+    flex:usage s4ener:BaseLine ;
+    flex:version 1 .
+
+<https://example.org/flexibility/origin/POD-RUBIERA-B/estimated_downflex/ESTIMATED> a s4ener:TimeSeries ;
+    flex:authority "BSP" ;
+    flex:name "Flessibilita' in discesa stimata POD-RUBIERA-B" ;
+    flex:property <https://example.org/flexibility/prop/POD-RUBIERA-B/estimated_downflex> ;
+    flex:quantile 0.90000000000000002220446049250313080847263336181640625 ;
+    flex:series_key "pod/rubiera-b/estimated_downflex#v1" ;
+    flex:source "ems-gateway" ;
+    flex:temporal_resolution "PT15M"^^xsd:duration ;
+    flex:topic "pod/rubiera-b/estimated_downflex" ;
+    flex:type "ESTIMATED" ;
+    flex:usage s4ener:Downflex ;
+    flex:version 1 .
+
+<https://example.org/flexibility/origin/POD-RUBIERA-B/imported_active_energy/ACTUAL_15MINUTES> a s4ener:TimeSeries ;
+    flex:authority "METER_OPERATOR" ;
+    flex:name "Energia attiva prelevata POD-RUBIERA-B" ;
+    flex:property <https://example.org/flexibility/prop/POD-RUBIERA-B/imported_active_energy> ;
+    flex:series_key "pod/rubiera-b/imported_active_energy#v1" ;
+    flex:source "ems-gateway" ;
+    flex:temporal_resolution "PT1H"^^xsd:duration ;
+    flex:topic "pod/rubiera-b/imported_active_energy" ;
+    flex:type "ACTUAL_15MINUTES" ;
+    flex:usage s4ener:Consumption ;
+    flex:version 1 .
+
+<https://example.org/flexibility/origin/POD-RUBIERA-B/reactive_power/ACTUAL_15MINUTES> a s4ener:TimeSeries ;
+    flex:authority "DSO" ;
+    flex:name "Misura di potenza reattiva POD-RUBIERA-B" ;
+    flex:property <https://example.org/flexibility/prop/POD-RUBIERA-B/reactive_power> ;
+    flex:series_key "pod/rubiera-b/reactive_power#v1" ;
+    flex:source "dso-metering-feed" ;
+    flex:temporal_resolution "PT15M"^^xsd:duration ;
+    flex:topic "pod/rubiera-b/reactive_power" ;
+    flex:type "ACTUAL_15MINUTES" ;
+    flex:usage s4ener:Consumption ;
+    flex:version 1 .
+
+<https://example.org/flexibility/origin/POD-RUBIERA-B/zone_price/FORECASTED> a s4ener:TimeSeries ;
+    flex:authority "TSO" ;
+    flex:name "Prezzo zonale NORD" ;
+    flex:property <https://example.org/flexibility/prop/POD-RUBIERA-B/zone_price> ;
+    flex:series_key "pod/rubiera-b/zone_price#v1" ;
+    flex:source "ems-gateway" ;
+    flex:temporal_resolution "PT1H"^^xsd:duration ;
+    flex:topic "pod/rubiera-b/zone_price" ;
+    flex:type "FORECASTED" ;
+    flex:usage "EXPECTED" ;
+    flex:version 1 .
+
+<https://example.org/flexibility/origin/PV-RUBIERA-A/estimated_upflex/ESTIMATED> a s4ener:TimeSeries ;
+    flex:authority "BSP" ;
+    flex:name "Flessibilita' in salita stimata PV-RUBIERA-A" ;
+    flex:property <https://example.org/flexibility/prop/PV-RUBIERA-A/estimated_upflex> ;
+    flex:series_key "pv/rubiera-a/estimated_upflex#v1" ;
+    flex:source "ems-gateway" ;
+    flex:temporal_resolution "PT15M"^^xsd:duration ;
+    flex:topic "pv/rubiera-a/estimated_upflex" ;
+    flex:type "ESTIMATED" ;
+    flex:usage s4ener:Upflex ;
+    flex:version 1 .
+
+<https://example.org/flexibility/origin/PV-RUBIERA-A/produced_active_energy/ACTUAL_15MINUTES> a s4ener:TimeSeries ;
+    flex:authority "BSP" ;
+    flex:name "Energia attiva prodotta PV-RUBIERA-A" ;
+    flex:property <https://example.org/flexibility/prop/PV-RUBIERA-A/produced_active_energy> ;
+    flex:series_key "pv/rubiera-a/produced_active_energy#v1" ;
+    flex:source "ems-gateway" ;
+    flex:temporal_resolution "PT1H"^^xsd:duration ;
+    flex:topic "pv/rubiera-a/produced_active_energy" ;
+    flex:type "ACTUAL_15MINUTES" ;
+    flex:usage s4ener:Production ;
+    flex:version 1 .
+
+<https://example.org/flexibility/origin/PV-RUBIERA-A/produced_active_power/ACTUAL> a s4ener:TimeSeries ;
+    flex:authority "BSP" ;
+    flex:name "Misura di produzione PV-RUBIERA-A" ;
+    flex:property <https://example.org/flexibility/prop/PV-RUBIERA-A/produced_active_power> ;
+    flex:series_key "pv/rubiera-a/produced_active_power#v1" ;
+    flex:source "inverter-gateway" ;
+    flex:temporal_resolution "PT15M"^^xsd:duration ;
+    flex:topic "pv/rubiera-a/produced_active_power" ;
+    flex:type s4ener:Measured ;
+    flex:usage s4ener:Production ;
+    flex:version 1 .
+
+<https://example.org/flexibility/origin/PV-RUBIERA-A/produced_active_power/FORECASTED> a s4ener:TimeSeries ;
+    flex:authority "BSP" ;
+    flex:name "Previsione di produzione PV-RUBIERA-A" ;
+    flex:property <https://example.org/flexibility/prop/PV-RUBIERA-A/produced_active_power> ;
+    flex:series_key "pv/rubiera-a/produced_active_power/forecast#v1" ;
+    flex:source "pv-forecaster" ;
+    flex:temporal_resolution "PT15M"^^xsd:duration ;
+    flex:topic "pv/rubiera-a/produced_active_power/forecast" ;
+    flex:type "FORECASTED" ;
+    flex:usage s4ener:Production ;
+    flex:version 1 .
+
+<https://example.org/flexibility/origin/PV-RUBIERA-B/estimated_upflex/ESTIMATED> a s4ener:TimeSeries ;
+    flex:authority "BSP" ;
+    flex:name "Flessibilita' in salita stimata PV-RUBIERA-B" ;
+    flex:property <https://example.org/flexibility/prop/PV-RUBIERA-B/estimated_upflex> ;
+    flex:series_key "pv/rubiera-b/estimated_upflex#v1" ;
+    flex:source "ems-gateway" ;
+    flex:temporal_resolution "PT15M"^^xsd:duration ;
+    flex:topic "pv/rubiera-b/estimated_upflex" ;
+    flex:type "ESTIMATED" ;
+    flex:usage s4ener:Upflex ;
+    flex:version 1 .
+
+<https://example.org/flexibility/origin/PV-RUBIERA-B/produced_active_energy/ACTUAL_15MINUTES> a s4ener:TimeSeries ;
+    flex:authority "BSP" ;
+    flex:name "Energia attiva prodotta PV-RUBIERA-B" ;
+    flex:property <https://example.org/flexibility/prop/PV-RUBIERA-B/produced_active_energy> ;
+    flex:series_key "pv/rubiera-b/produced_active_energy#v1" ;
+    flex:source "ems-gateway" ;
+    flex:temporal_resolution "PT1H"^^xsd:duration ;
+    flex:topic "pv/rubiera-b/produced_active_energy" ;
+    flex:type "ACTUAL_15MINUTES" ;
+    flex:usage s4ener:Production ;
+    flex:version 1 .
+
+<https://example.org/flexibility/origin/PV-RUBIERA-B/produced_active_power/ACTUAL> a s4ener:TimeSeries ;
+    flex:authority "BSP" ;
+    flex:name "Misura di produzione PV-RUBIERA-B" ;
+    flex:property <https://example.org/flexibility/prop/PV-RUBIERA-B/produced_active_power> ;
+    flex:series_key "pv/rubiera-b/produced_active_power#v1" ;
+    flex:source "inverter-gateway" ;
+    flex:temporal_resolution "PT15M"^^xsd:duration ;
+    flex:topic "pv/rubiera-b/produced_active_power" ;
+    flex:type s4ener:Measured ;
+    flex:usage s4ener:Production ;
+    flex:version 1 .
+
+<https://example.org/flexibility/origin/PV-RUBIERA-B/produced_active_power/FORECASTED> a s4ener:TimeSeries ;
+    flex:authority "BSP" ;
+    flex:name "Previsione di produzione PV-RUBIERA-B" ;
+    flex:property <https://example.org/flexibility/prop/PV-RUBIERA-B/produced_active_power> ;
+    flex:series_key "pv/rubiera-b/produced_active_power/forecast#v1" ;
+    flex:source "pv-forecaster" ;
+    flex:temporal_resolution "PT15M"^^xsd:duration ;
+    flex:topic "pv/rubiera-b/produced_active_power/forecast" ;
+    flex:type "FORECASTED" ;
+    flex:usage s4ener:Production ;
+    flex:version 1 .
+
+<https://example.org/flexibility/origin/UVA-RUBIERA-02/actual_upflex/ACTUAL> a s4ener:TimeSeries ;
+    flex:authority "DSO" ;
+    flex:fit_for_settlement true ;
+    flex:name "Salita effettiva UVA Rubiera-02" ;
+    flex:producer "settlement-engine" ;
+    flex:property <https://example.org/flexibility/prop/UVA-RUBIERA-02/actual_upflex> ;
+    flex:received_at "2026-08-20T06:12:00+02:00"^^xsd:dateTime ;
+    flex:series_key "uva/rubiera-02/actual_upflex#v1" ;
+    flex:source "dso-settlement-feed" ;
+    flex:temporal_resolution "PT15M"^^xsd:duration ;
+    flex:topic "uva/rubiera-02/actual_upflex" ;
+    flex:type "ACTUAL_15MINUTES" ;
+    flex:usage "DELIVERED" ;
+    flex:version 1 .
+
+<https://example.org/flexibility/origin/UVA-RUBIERA-02/baseline_power/BASELINE> a s4ener:TimeSeries ;
+    flex:authority "BSP" ;
+    flex:baseline_method "BSP_DECLARED" ;
+    flex:name "Baseline calcolata UVA Rubiera-02" ;
+    flex:producer "baseline-engine" ;
+    flex:property <https://example.org/flexibility/prop/UVA-RUBIERA-02/baseline_power> ;
+    flex:series_key "uva/rubiera-02/baseline_power#v2" ;
+    flex:source "baseline-engine" ;
+    flex:temporal_resolution "PT15M"^^xsd:duration ;
+    flex:topic "uva/rubiera-02/baseline_power" ;
+    flex:type "BASELINE" ;
+    flex:usage s4ener:BaseLine ;
+    flex:valid_from "2026-08-19T00:00:00+02:00"^^xsd:dateTime ;
+    flex:valid_to "2026-08-20T00:00:00+02:00"^^xsd:dateTime ;
+    flex:version 2 .
+
+<https://example.org/flexibility/origin/UVA-RUBIERA-02/estimated_downflex/ESTIMATED> a s4ener:TimeSeries ;
+    flex:authority "BSP" ;
+    flex:name "Stima di discesa UVA Rubiera-02" ;
+    flex:producer "flex-forecaster" ;
+    flex:property <https://example.org/flexibility/prop/UVA-RUBIERA-02/estimated_downflex> ;
+    flex:quantile 0.5 ;
+    flex:series_key "uva/rubiera-02/estimated_downflex#v2" ;
+    flex:source "flex-forecaster" ;
+    flex:temporal_resolution "PT15M"^^xsd:duration ;
+    flex:topic "uva/rubiera-02/estimated_downflex" ;
+    flex:type "ESTIMATED" ;
+    flex:usage s4ener:Downflex ;
+    flex:valid_from "2026-08-19T00:00:00+02:00"^^xsd:dateTime ;
+    flex:valid_to "2026-08-20T00:00:00+02:00"^^xsd:dateTime ;
+    flex:version 2 .
+
+<https://example.org/flexibility/origin/UVA-RUBIERA-02/estimated_flex_energy/FORECASTED> a s4ener:TimeSeries ;
+    flex:authority "BSP" ;
+    flex:name "Energia flessibile stimata UVA Rubiera-02" ;
+    flex:producer "flex-forecaster" ;
+    flex:property <https://example.org/flexibility/prop/UVA-RUBIERA-02/estimated_flex_energy> ;
+    flex:series_key "uva/rubiera-02/estimated_flex_energy#v2" ;
+    flex:source "flex-forecaster" ;
+    flex:temporal_resolution "PT1H"^^xsd:duration ;
+    flex:topic "uva/rubiera-02/estimated_flex_energy" ;
+    flex:type "FORECASTED" ;
+    flex:usage "EXPECTED" ;
+    flex:version 2 .
+
+<https://example.org/flexibility/origin/UVA-RUBIERA-02/estimated_upflex/ESTIMATED> a s4ener:TimeSeries ;
+    flex:authority "BSP" ;
+    flex:name "Stima di salita UVA Rubiera-02" ;
+    flex:producer "flex-forecaster" ;
+    flex:property <https://example.org/flexibility/prop/UVA-RUBIERA-02/estimated_upflex> ;
+    flex:quantile 0.5 ;
+    flex:series_key "uva/rubiera-02/estimated_upflex#v2" ;
+    flex:source "flex-forecaster" ;
+    flex:temporal_resolution "PT15M"^^xsd:duration ;
+    flex:topic "uva/rubiera-02/estimated_upflex" ;
+    flex:type "ESTIMATED" ;
+    flex:usage s4ener:Upflex ;
+    flex:valid_from "2026-08-19T00:00:00+02:00"^^xsd:dateTime ;
+    flex:valid_to "2026-08-20T00:00:00+02:00"^^xsd:dateTime ;
+    flex:version 2 .
+
+<https://example.org/flexibility/perimeter/CP-REGGIO-NORD> a flex:GridPerimeter ;
+    flex:creation_date "2005-04-01T00:00:00+02:00"^^xsd:dateTime ;
+    flex:dso_name "E-Distribuzione" ;
+    flex:external_id "EDIS-CP-3391" ;
+    flex:flexibility_demand <https://example.org/flexibility/prop/CP-REGGIO-NORD/flexibility_demand> ;
+    flex:name "Cabina Primaria Reggio Emilia Nord" ;
+    flex:perimeter_type "PRIMARY_SUBSTATION" ;
+    flex:substation <https://example.org/flexibility/asset/CP-REGGIO-NORD> .
+
+<https://example.org/flexibility/asset/CP-REGGIO-NORD> a flex:ElectricalSubstation ;
+    flex:ambient_temperature <https://example.org/flexibility/prop/CP-REGGIO-NORD/ambient_temperature> ;
+    flex:child <https://example.org/flexibility/perimeter/CP-REGGIO-NORD/F4> ;
+    flex:code "CP-REGGIO-NORD" ;
+    flex:creation_date "2005-04-01T00:00:00+02:00"^^xsd:dateTime ;
+    flex:exported_active_energy <https://example.org/flexibility/prop/CP-REGGIO-NORD/exported_active_energy> ;
+    flex:imported_active_energy <https://example.org/flexibility/prop/CP-REGGIO-NORD/imported_active_energy> ;
+    flex:name "Cabina Primaria Reggio Emilia Nord" ;
+    flex:produced_active_energy <https://example.org/flexibility/prop/CP-REGGIO-NORD/produced_active_energy> .
+
+<https://example.org/flexibility/prop/CP-REGGIO-NORD/ambient_temperature> a saref:Property ;
+    flex:name "Temperatura ambiente cabina" ;
+    flex:origins <https://example.org/flexibility/origin/CP-REGGIO-NORD/ambient_temperature/ACTUAL> ;
+    flex:uom "DEGREE_CELSIUS" .
+
+<https://example.org/flexibility/prop/CP-REGGIO-NORD/exported_active_energy> a saref:Property ;
+    flex:name "Energia attiva immessa verso il sovraordinato" ;
+    flex:origins <https://example.org/flexibility/origin/CP-REGGIO-NORD/exported_active_energy/ACTUAL_1HOUR> ;
+    flex:uom "KILOWATT_HOUR" .
+
+<https://example.org/flexibility/prop/CP-REGGIO-NORD/flexibility_demand> a saref:Property ;
+    flex:name "Domanda di flessibilita' attesa Cabina Primaria Reggio Emilia Nord" ;
+    flex:origins <https://example.org/flexibility/origin/CP-REGGIO-NORD/flexibility_demand/FORECASTED> ;
+    flex:uom "KILOWATT" .
+
+<https://example.org/flexibility/prop/CP-REGGIO-NORD/imported_active_energy> a saref:Property ;
+    flex:name "Energia attiva prelevata dal sovraordinato" ;
+    flex:origins <https://example.org/flexibility/origin/CP-REGGIO-NORD/imported_active_energy/ACTUAL_1HOUR> ;
+    flex:uom "KILOWATT_HOUR" .
+
+<https://example.org/flexibility/prop/CP-REGGIO-NORD/produced_active_energy> a saref:Property ;
+    flex:name "Energia attiva immessa Cabina Primaria Reggio Emilia Nord" ;
+    flex:origins <https://example.org/flexibility/origin/CP-REGGIO-NORD/produced_active_energy/ACTUAL_1HOUR> ;
+    flex:uom "KILOWATT_HOUR" .
+
+<https://example.org/flexibility/prop/EVCS-RUBIERA-A/EVSE-1/ev_state_of_charge> a saref:Property ;
+    flex:name "Stato di carica del veicolo EVCS-RUBIERA-A EVSE-1" ;
+    flex:origins <https://example.org/flexibility/origin/EVCS-RUBIERA-A/EVSE-1/ev_state_of_charge/ACTUAL> ;
+    flex:uom "PERCENT" .
+
+<https://example.org/flexibility/prop/EVCS-RUBIERA-A/delivered_session_energy> a saref:Property ;
+    flex:name "Energia erogata in sessione EVCS-RUBIERA-A" ;
+    flex:origins <https://example.org/flexibility/origin/EVCS-RUBIERA-A/delivered_session_energy/ACTUAL_15MINUTES> ;
+    flex:uom "KILOWATT_HOUR" .
+
+<https://example.org/flexibility/prop/EVCS-RUBIERA-A/estimated_downflex> a saref:Property ;
+    flex:name "Flessibilita' in discesa stimata EVCS-RUBIERA-A" ;
+    flex:origins <https://example.org/flexibility/origin/EVCS-RUBIERA-A/estimated_downflex/ESTIMATED> ;
+    flex:uom "KILOWATT" .
+
+<https://example.org/flexibility/prop/EVCS-RUBIERA-A/session_power> a saref:Property ;
+    flex:name "Potenza di sessione EVCS-RUBIERA-A" ;
+    flex:origins <https://example.org/flexibility/origin/EVCS-RUBIERA-A/session_power/ACTUAL> ;
+    flex:uom "KILOWATT" .
+
+<https://example.org/flexibility/prop/EVCS-RUBIERA-B/estimated_downflex> a saref:Property ;
+    flex:name "Flessibilita' in discesa stimata EVCS-RUBIERA-B" ;
+    flex:origins <https://example.org/flexibility/origin/EVCS-RUBIERA-B/estimated_downflex/ESTIMATED> ;
+    flex:uom "KILOWATT" .
+
+<https://example.org/flexibility/prop/EVCS-RUBIERA-B/session_power> a saref:Property ;
+    flex:name "Potenza di sessione EVCS-RUBIERA-B" ;
+    flex:origins <https://example.org/flexibility/origin/EVCS-RUBIERA-B/session_power/ACTUAL_15MINUTES> ;
+    flex:uom "KILOWATT" .
+
+<https://example.org/flexibility/prop/EVCS-RUBIERA-B/standby_state> a saref:Property ;
+    flex:name "Stato di sospensione EVCS-RUBIERA-B" ;
+    flex:origins <https://example.org/flexibility/origin/EVCS-RUBIERA-B/standby_state/ACTUAL> ;
+    flex:uom "NONE" .
+
+<https://example.org/flexibility/prop/LOAD-RUBIERA-A/active_power> a saref:Property ;
+    flex:name "Potenza attiva Cella Frigorifera Rubiera" ;
+    flex:origins <https://example.org/flexibility/origin/LOAD-RUBIERA-A/active_power/ACTUAL_15MINUTES> ;
+    flex:uom "KILOWATT" .
+
+<https://example.org/flexibility/prop/LOAD-RUBIERA-A/estimated_downflex> a saref:Property ;
+    flex:name "Flessibilita' in discesa stimata LOAD-RUBIERA-A" ;
+    flex:origins <https://example.org/flexibility/origin/LOAD-RUBIERA-A/estimated_downflex/ESTIMATED> ;
+    flex:uom "KILOWATT" .
+
+<https://example.org/flexibility/prop/LOAD-RUBIERA-B/active_power> a saref:Property ;
+    flex:name "Potenza attiva Linea Aria Compressa Rubiera" ;
+    flex:origins <https://example.org/flexibility/origin/LOAD-RUBIERA-B/active_power/ACTUAL_15MINUTES> ;
+    flex:uom "KILOWATT" .
+
+<https://example.org/flexibility/prop/LOAD-RUBIERA-B/estimated_downflex> a saref:Property ;
+    flex:name "Flessibilita' in discesa stimata LOAD-RUBIERA-B" ;
+    flex:origins <https://example.org/flexibility/origin/LOAD-RUBIERA-B/estimated_downflex/ESTIMATED> ;
+    flex:uom "KILOWATT" .
+
+<https://example.org/flexibility/prop/POD-RUBIERA-A/active_power> a saref:Property ;
+    flex:name "Potenza attiva POD-RUBIERA-A" ;
+    flex:origins <https://example.org/flexibility/origin/POD-RUBIERA-A/active_power/ACTUAL_15MINUTES> ;
+    flex:uom "KILOWATT" .
+
+<https://example.org/flexibility/prop/POD-RUBIERA-A/baseline_power> a saref:Property ;
+    flex:name "Potenza di baseline POD-RUBIERA-A" ;
+    flex:origins <https://example.org/flexibility/origin/POD-RUBIERA-A/baseline_power/BASELINE> ;
+    flex:uom "KILOWATT" .
+
+<https://example.org/flexibility/prop/POD-RUBIERA-A/estimated_downflex> a saref:Property ;
+    flex:name "Flessibilita' in discesa stimata POD-RUBIERA-A" ;
+    flex:origins <https://example.org/flexibility/origin/POD-RUBIERA-A/estimated_downflex/ESTIMATED> ;
+    flex:uom "KILOWATT" .
+
+<https://example.org/flexibility/prop/POD-RUBIERA-A/imported_active_energy> a saref:Property ;
+    flex:name "Energia attiva prelevata POD-RUBIERA-A" ;
+    flex:origins <https://example.org/flexibility/origin/POD-RUBIERA-A/imported_active_energy/ACTUAL_15MINUTES> ;
+    flex:uom "KILOWATT_HOUR" .
+
+<https://example.org/flexibility/prop/POD-RUBIERA-A/zone_price> a saref:Property ;
+    flex:name "Prezzo zonale NORD" ;
+    flex:origins <https://example.org/flexibility/origin/POD-RUBIERA-A/zone_price/FORECASTED> ;
+    flex:uom s4ener:EuroPerKilowattHour .
+
+<https://example.org/flexibility/prop/POD-RUBIERA-B/active_power> a saref:Property ;
+    flex:name "Potenza attiva POD-RUBIERA-B" ;
+    flex:origins <https://example.org/flexibility/origin/POD-RUBIERA-B/active_power/ACTUAL_15MINUTES> ;
+    flex:uom "KILOWATT" .
+
+<https://example.org/flexibility/prop/POD-RUBIERA-B/baseline_power> a saref:Property ;
+    flex:name "Potenza di baseline POD-RUBIERA-B" ;
+    flex:origins <https://example.org/flexibility/origin/POD-RUBIERA-B/baseline_power/BASELINE> ;
+    flex:uom "KILOWATT" .
+
+<https://example.org/flexibility/prop/POD-RUBIERA-B/estimated_downflex> a saref:Property ;
+    flex:name "Flessibilita' in discesa stimata POD-RUBIERA-B" ;
+    flex:origins <https://example.org/flexibility/origin/POD-RUBIERA-B/estimated_downflex/ESTIMATED> ;
+    flex:uom "KILOWATT" .
+
+<https://example.org/flexibility/prop/POD-RUBIERA-B/imported_active_energy> a saref:Property ;
+    flex:name "Energia attiva prelevata POD-RUBIERA-B" ;
+    flex:origins <https://example.org/flexibility/origin/POD-RUBIERA-B/imported_active_energy/ACTUAL_15MINUTES> ;
+    flex:uom "KILOWATT_HOUR" .
+
+<https://example.org/flexibility/prop/POD-RUBIERA-B/reactive_power> a saref:Property ;
+    flex:name "Potenza reattiva POD-RUBIERA-B" ;
+    flex:origins <https://example.org/flexibility/origin/POD-RUBIERA-B/reactive_power/ACTUAL_15MINUTES> ;
+    flex:uom "KILOVOLT_AMPERE" .
+
+<https://example.org/flexibility/prop/POD-RUBIERA-B/zone_price> a saref:Property ;
+    flex:name "Prezzo zonale NORD" ;
+    flex:origins <https://example.org/flexibility/origin/POD-RUBIERA-B/zone_price/FORECASTED> ;
+    flex:uom s4ener:EuroPerKilowattHour .
+
+<https://example.org/flexibility/prop/PV-RUBIERA-A/estimated_upflex> a saref:Property ;
+    flex:name "Flessibilita' in salita stimata PV-RUBIERA-A" ;
+    flex:origins <https://example.org/flexibility/origin/PV-RUBIERA-A/estimated_upflex/ESTIMATED> ;
+    flex:uom "KILOWATT" .
+
+<https://example.org/flexibility/prop/PV-RUBIERA-A/produced_active_energy> a saref:Property ;
+    flex:name "Energia attiva prodotta PV-RUBIERA-A" ;
+    flex:origins <https://example.org/flexibility/origin/PV-RUBIERA-A/produced_active_energy/ACTUAL_15MINUTES> ;
+    flex:uom "KILOWATT_HOUR" .
+
+<https://example.org/flexibility/prop/PV-RUBIERA-B/estimated_upflex> a saref:Property ;
+    flex:name "Flessibilita' in salita stimata PV-RUBIERA-B" ;
+    flex:origins <https://example.org/flexibility/origin/PV-RUBIERA-B/estimated_upflex/ESTIMATED> ;
+    flex:uom "KILOWATT" .
+
+<https://example.org/flexibility/prop/PV-RUBIERA-B/produced_active_energy> a saref:Property ;
+    flex:name "Energia attiva prodotta PV-RUBIERA-B" ;
+    flex:origins <https://example.org/flexibility/origin/PV-RUBIERA-B/produced_active_energy/ACTUAL_15MINUTES> ;
+    flex:uom "KILOWATT_HOUR" .
+
+<https://example.org/flexibility/prop/UVA-RUBIERA-02/actual_upflex> a saref:Property ;
+    flex:name "Flessibilita' in salita effettiva UVA Rubiera-02" ;
+    flex:origins <https://example.org/flexibility/origin/UVA-RUBIERA-02/actual_upflex/ACTUAL> ;
+    flex:uom "KILOWATT" .
+
+<https://example.org/flexibility/prop/UVA-RUBIERA-02/baseline_power> a saref:Property ;
+    flex:name "Potenza di baseline UVA Rubiera-02" ;
+    flex:origins <https://example.org/flexibility/origin/UVA-RUBIERA-02/baseline_power/BASELINE> ;
+    flex:uom "KILOWATT" .
+
+<https://example.org/flexibility/prop/UVA-RUBIERA-02/estimated_downflex> a saref:Property ;
+    flex:name "Flessibilita' in discesa stimata UVA Rubiera-02" ;
+    flex:origins <https://example.org/flexibility/origin/UVA-RUBIERA-02/estimated_downflex/ESTIMATED> ;
+    flex:uom "KILOWATT" .
+
+<https://example.org/flexibility/prop/UVA-RUBIERA-02/estimated_flex_energy> a saref:Property ;
+    flex:name "Energia flessibile stimata UVA Rubiera-02" ;
+    flex:origins <https://example.org/flexibility/origin/UVA-RUBIERA-02/estimated_flex_energy/FORECASTED> ;
+    flex:uom "KILOWATT_HOUR" .
+
+<https://example.org/flexibility/prop/UVA-RUBIERA-02/estimated_upflex> a saref:Property ;
+    flex:name "Flessibilita' in salita stimata UVA Rubiera-02" ;
+    flex:origins <https://example.org/flexibility/origin/UVA-RUBIERA-02/estimated_upflex/ESTIMATED> ;
+    flex:uom "KILOWATT" .
+
+<https://example.org/flexibility/prop/PV-RUBIERA-A/produced_active_power> a saref:Property ;
+    flex:name "Potenza attiva prodotta PV-RUBIERA-A" ;
+    flex:origins <https://example.org/flexibility/origin/PV-RUBIERA-A/produced_active_power/ACTUAL>,
+        <https://example.org/flexibility/origin/PV-RUBIERA-A/produced_active_power/FORECASTED> ;
+    flex:uom "KILOWATT" .
+
+<https://example.org/flexibility/prop/PV-RUBIERA-B/produced_active_power> a saref:Property ;
+    flex:name "Potenza attiva prodotta PV-RUBIERA-B" ;
+    flex:origins <https://example.org/flexibility/origin/PV-RUBIERA-B/produced_active_power/ACTUAL>,
+        <https://example.org/flexibility/origin/PV-RUBIERA-B/produced_active_power/FORECASTED> ;
+    flex:uom "KILOWATT" .
+
+<https://example.org/flexibility/asset/EVCS-RUBIERA-A> a flex:FlexEvcs ;
+    flex:aggregated_in <https://example.org/flexibility/node/UVA-RUBIERA-02> ;
+    flex:bidirectional false ;
+    flex:capabilities <https://example.org/flexibility/cap/EVCS-RUBIERA-A/ACTIVE-IMPORT> ;
+    flex:code "EVCS-RUBIERA-A" ;
+    flex:connector_count 2 ;
+    flex:control_granularity "EVSE" ;
+    flex:creation_date "2025-04-01T00:00:00+02:00"^^xsd:dateTime ;
+    flex:delivered_session_energy <https://example.org/flexibility/prop/EVCS-RUBIERA-A/delivered_session_energy> ;
+    flex:estimated_downflex <https://example.org/flexibility/prop/EVCS-RUBIERA-A/estimated_downflex> ;
+    flex:evse_count 2 ;
+    flex:evses <https://example.org/flexibility/asset/EVCS-RUBIERA-A/EVSE-1>,
+        <https://example.org/flexibility/asset/EVCS-RUBIERA-A/EVSE-2> ;
+    flex:max_charge_power 12.0 ;
+    flex:name "Colonnina AC OCPP Magazzino Rubiera" ;
+    flex:nominal_power 12 ;
+    flex:parent <https://example.org/flexibility/asset/POD-RUBIERA-A> ;
+    flex:qualification_status "QUALIFIED" ;
+    flex:serial_number "ABB-TAC-RUB-A-01" ;
+    flex:session_power <https://example.org/flexibility/prop/EVCS-RUBIERA-A/session_power> .
+
+<https://example.org/flexibility/asset/EVCS-RUBIERA-B> a flex:FlexEvcs ;
+    flex:aggregated_in <https://example.org/flexibility/node/UVA-RUBIERA-02> ;
+    flex:bidirectional false ;
+    flex:capabilities <https://example.org/flexibility/cap/EVCS-RUBIERA-B/ACTIVE-IMPORT> ;
+    flex:code "EVCS-RUBIERA-B" ;
+    flex:connector_count 2 ;
+    flex:control_granularity "STATION" ;
+    flex:creation_date "2023-09-15T00:00:00+02:00"^^xsd:dateTime ;
+    flex:estimated_downflex <https://example.org/flexibility/prop/EVCS-RUBIERA-B/estimated_downflex> ;
+    flex:evse_count 2 ;
+    flex:evses <https://example.org/flexibility/asset/EVCS-RUBIERA-B/EVSE-1>,
+        <https://example.org/flexibility/asset/EVCS-RUBIERA-B/EVSE-2> ;
+    flex:max_charge_power 44.0 ;
+    flex:name "Colonnina AC CIR Stabilimento Rubiera" ;
+    flex:nominal_power 44 ;
+    flex:parent <https://example.org/flexibility/asset/POD-RUBIERA-B> ;
+    flex:qualification_status "QUALIFIED" ;
+    flex:serial_number "ABB-TAC-RUB-B-01" ;
+    flex:session_power <https://example.org/flexibility/prop/EVCS-RUBIERA-B/session_power> ;
+    flex:standby_state <https://example.org/flexibility/prop/EVCS-RUBIERA-B/standby_state> .
+
+<https://example.org/flexibility/asset/LOAD-RUBIERA-A> a flex:FlexLoad ;
+    flex:active_power <https://example.org/flexibility/prop/LOAD-RUBIERA-A/active_power> ;
+    flex:aggregated_in <https://example.org/flexibility/node/UVA-RUBIERA-02> ;
+    flex:capabilities <https://example.org/flexibility/cap/LOAD-RUBIERA-A/ACTIVE-IMPORT> ;
+    flex:code "LOAD-RUBIERA-A" ;
+    flex:creation_date "2022-03-10T00:00:00+01:00"^^xsd:dateTime ;
+    flex:estimated_downflex <https://example.org/flexibility/prop/LOAD-RUBIERA-A/estimated_downflex> ;
+    flex:name "Cella Frigorifera Magazzino Rubiera" ;
+    flex:nominal_power 90 ;
+    flex:parent <https://example.org/flexibility/asset/POD-RUBIERA-A> ;
+    flex:qualification_status "QUALIFIED" .
+
+<https://example.org/flexibility/asset/LOAD-RUBIERA-B> a flex:FlexLoad ;
+    flex:active_power <https://example.org/flexibility/prop/LOAD-RUBIERA-B/active_power> ;
+    flex:aggregated_in <https://example.org/flexibility/node/UVA-RUBIERA-02> ;
+    flex:capabilities <https://example.org/flexibility/cap/LOAD-RUBIERA-B/ACTIVE-IMPORT> ;
+    flex:code "LOAD-RUBIERA-B" ;
+    flex:creation_date "2019-06-01T00:00:00+02:00"^^xsd:dateTime ;
+    flex:estimated_downflex <https://example.org/flexibility/prop/LOAD-RUBIERA-B/estimated_downflex> ;
+    flex:name "Linea Aria Compressa Stabilimento Rubiera" ;
+    flex:nominal_power 140 ;
+    flex:parent <https://example.org/flexibility/asset/POD-RUBIERA-B> ;
+    flex:qualification_status "QUALIFIED" .
+
+<https://example.org/flexibility/asset/PV-RUBIERA-A> a flex:FlexPv ;
+    flex:aggregated_in <https://example.org/flexibility/node/UVA-RUBIERA-02> ;
+    flex:capabilities <https://example.org/flexibility/cap/PV-RUBIERA-A/ACTIVE-EXPORT> ;
+    flex:code "PV-RUBIERA-A" ;
+    flex:commissioning_date "2023-06-01" ;
+    flex:creation_date "2023-05-12T00:00:00+02:00"^^xsd:dateTime ;
+    flex:estimated_upflex <https://example.org/flexibility/prop/PV-RUBIERA-A/estimated_upflex> ;
+    flex:name "FV Tetto Magazzino Rubiera" ;
+    flex:nominal_power 160 ;
+    flex:parent <https://example.org/flexibility/asset/POD-RUBIERA-A> ;
+    flex:produced_active_energy <https://example.org/flexibility/prop/PV-RUBIERA-A/produced_active_energy> ;
+    flex:produced_active_power <https://example.org/flexibility/prop/PV-RUBIERA-A/produced_active_power> ;
+    flex:qualification_status "QUALIFIED" ;
+    flex:serial_number "INV-HUA-RUB-A-01" ;
+    flex:served_area "Copertura Magazzino Logistico" .
+
+<https://example.org/flexibility/asset/PV-RUBIERA-B> a flex:FlexPv ;
+    flex:aggregated_in <https://example.org/flexibility/node/UVA-RUBIERA-02> ;
+    flex:capabilities <https://example.org/flexibility/cap/PV-RUBIERA-B/ACTIVE-EXPORT> ;
+    flex:code "PV-RUBIERA-B" ;
+    flex:commissioning_date "2020-12-01" ;
+    flex:creation_date "2020-11-03T00:00:00+01:00"^^xsd:dateTime ;
+    flex:estimated_upflex <https://example.org/flexibility/prop/PV-RUBIERA-B/estimated_upflex> ;
+    flex:name "FV Tetto Stabilimento Rubiera" ;
+    flex:nominal_power 230 ;
+    flex:parent <https://example.org/flexibility/asset/POD-RUBIERA-B> ;
+    flex:produced_active_energy <https://example.org/flexibility/prop/PV-RUBIERA-B/produced_active_energy> ;
+    flex:produced_active_power <https://example.org/flexibility/prop/PV-RUBIERA-B/produced_active_power> ;
+    flex:qualification_status "QUALIFIED" ;
+    flex:serial_number "INV-HUA-RUB-B-01" ;
+    flex:served_area "Copertura Stabilimento Produttivo" .
+
+<https://example.org/flexibility/asset/POD-RUBIERA-A> a flex:FlexPod ;
+    flex:active_power <https://example.org/flexibility/prop/POD-RUBIERA-A/active_power> ;
+    flex:aggregated_in <https://example.org/flexibility/node/UVA-RUBIERA-02> ;
+    flex:baseline_power <https://example.org/flexibility/prop/POD-RUBIERA-A/baseline_power> ;
+    flex:capabilities <https://example.org/flexibility/cap/POD-RUBIERA-A/ACTIVE-IMPORT> ;
+    flex:child <https://example.org/flexibility/asset/EVCS-RUBIERA-A>,
+        <https://example.org/flexibility/asset/LOAD-RUBIERA-A>,
+        <https://example.org/flexibility/asset/PV-RUBIERA-A> ;
+    flex:code "POD-RUBIERA-A" ;
+    flex:creation_date "2022-03-10T00:00:00+01:00"^^xsd:dateTime ;
+    flex:customer_type "Industriale BT/MT" ;
+    flex:estimated_downflex <https://example.org/flexibility/prop/POD-RUBIERA-A/estimated_downflex> ;
+    flex:external_id "IT001E00312890" ;
+    flex:imported_active_energy <https://example.org/flexibility/prop/POD-RUBIERA-A/imported_active_energy> ;
+    flex:name "POD Magazzino Logistico Rubiera" ;
+    flex:nominal_voltage "15000" ;
+    flex:parent <https://example.org/flexibility/perimeter/CP-REGGIO-NORD/F4> ;
+    flex:provider "E-Distribuzione" ;
+    flex:qualification_status "QUALIFIED" ;
+    flex:rated_power 300 ;
+    flex:serial_number "MTR-RUB-A-01" ;
+    flex:served_area "Magazzino Logistico Rubiera" ;
+    flex:zone_price <https://example.org/flexibility/prop/POD-RUBIERA-A/zone_price> .
+
+<https://example.org/flexibility/asset/POD-RUBIERA-B> a flex:FlexPod ;
+    flex:active_power <https://example.org/flexibility/prop/POD-RUBIERA-B/active_power> ;
+    flex:aggregated_in <https://example.org/flexibility/node/UVA-RUBIERA-02> ;
+    flex:baseline_power <https://example.org/flexibility/prop/POD-RUBIERA-B/baseline_power> ;
+    flex:capabilities <https://example.org/flexibility/cap/POD-RUBIERA-B/ACTIVE-IMPORT> ;
+    flex:child <https://example.org/flexibility/asset/EVCS-RUBIERA-B>,
+        <https://example.org/flexibility/asset/LOAD-RUBIERA-B>,
+        <https://example.org/flexibility/asset/PV-RUBIERA-B> ;
+    flex:code "POD-RUBIERA-B" ;
+    flex:creation_date "2019-06-01T00:00:00+02:00"^^xsd:dateTime ;
+    flex:customer_type "Industriale MT" ;
+    flex:estimated_downflex <https://example.org/flexibility/prop/POD-RUBIERA-B/estimated_downflex> ;
+    flex:external_id "IT001E00298475" ;
+    flex:imported_active_energy <https://example.org/flexibility/prop/POD-RUBIERA-B/imported_active_energy> ;
+    flex:name "POD Stabilimento Produttivo Rubiera" ;
+    flex:nominal_voltage "15000" ;
+    flex:parent <https://example.org/flexibility/perimeter/CP-REGGIO-NORD/F4> ;
+    flex:provider "E-Distribuzione" ;
+    flex:qualification_status "QUALIFIED" ;
+    flex:rated_power 550 ;
+    flex:reactive_power <https://example.org/flexibility/prop/POD-RUBIERA-B/reactive_power> ;
+    flex:serial_number "MTR-RUB-B-01" ;
+    flex:served_area "Stabilimento Produttivo Rubiera" ;
+    flex:zone_price <https://example.org/flexibility/prop/POD-RUBIERA-B/zone_price> .
+
+<https://example.org/flexibility/perimeter/CP-REGGIO-NORD/F4> a flex:GridPerimeter ;
+    flex:child <https://example.org/flexibility/asset/POD-RUBIERA-A>,
+        <https://example.org/flexibility/asset/POD-RUBIERA-B> ;
+    flex:creation_date "2005-04-01T00:00:00+02:00"^^xsd:dateTime ;
+    flex:dso_name "E-Distribuzione" ;
+    flex:external_id "EDIS-CP-3391-F4" ;
+    flex:name "Cabina Primaria Reggio Emilia Nord - Feeder 4" ;
+    flex:parent <https://example.org/flexibility/asset/CP-REGGIO-NORD> ;
+    flex:parent_perimeter <https://example.org/flexibility/perimeter/CP-REGGIO-NORD> ;
+    flex:perimeter_type "FEEDER" .
+
+<https://example.org/flexibility/profile/EDIS-2026-B> a flex:MarketProfile ;
+    flex:allowed_baseline_methods "BSP_DECLARED",
+        "HISTORICAL_AVERAGE" ;
+    flex:external_id "EDIS-MP-2026B" ;
+    flex:market_type "AVAILABILITY_AND_UTILISATION" ;
+    flex:name "Profilo E-Distribuzione 2026 - servizio locale di flessibilita'" ;
+    flex:parameters <https://example.org/flexibility/param/EDIS-2026-B/nomination_deadline>,
+        <https://example.org/flexibility/param/EDIS-2026-B/settlement_tolerance_percent>,
+        <https://example.org/flexibility/param/EDIS-2026-B/underdelivery_penalty_eur_per_kwh> ;
+    flex:relevant_period "PT15M"^^xsd:duration ;
+    flex:thresholds <https://example.org/flexibility/threshold/EDIS-2026-B/ACTIVE-EXPORT>,
+        <https://example.org/flexibility/threshold/EDIS-2026-B/ACTIVE-IMPORT> ;
+    flex:valid_from "2026-01-01T00:00:00+01:00"^^xsd:dateTime ;
+    flex:version 1 .
+
+<https://example.org/flexibility/node/UVA-RUBIERA-02> a flex:UVA ;
+    flex:actual_upflex <https://example.org/flexibility/prop/UVA-RUBIERA-02/actual_upflex> ;
+    flex:aggregate_type "UVA" ;
+    flex:aggregates <https://example.org/flexibility/asset/EVCS-RUBIERA-A>,
+        <https://example.org/flexibility/asset/EVCS-RUBIERA-B>,
+        <https://example.org/flexibility/asset/LOAD-RUBIERA-A>,
+        <https://example.org/flexibility/asset/LOAD-RUBIERA-B>,
+        <https://example.org/flexibility/asset/POD-RUBIERA-A>,
+        <https://example.org/flexibility/asset/POD-RUBIERA-B>,
+        <https://example.org/flexibility/asset/PV-RUBIERA-A>,
+        <https://example.org/flexibility/asset/PV-RUBIERA-B> ;
+    flex:baseline_power <https://example.org/flexibility/prop/UVA-RUBIERA-02/baseline_power> ;
+    flex:capabilities <https://example.org/flexibility/cap/UVA-RUBIERA-02/ACTIVE-EXPORT>,
+        <https://example.org/flexibility/cap/UVA-RUBIERA-02/ACTIVE-IMPORT> ;
+    flex:code "UVA-RUBIERA-02" ;
+    flex:creation_date "2026-02-10T00:00:00+01:00"^^xsd:dateTime ;
+    flex:estimated_downflex <https://example.org/flexibility/prop/UVA-RUBIERA-02/estimated_downflex> ;
+    flex:estimated_flex_energy <https://example.org/flexibility/prop/UVA-RUBIERA-02/estimated_flex_energy> ;
+    flex:estimated_upflex <https://example.org/flexibility/prop/UVA-RUBIERA-02/estimated_upflex> ;
+    flex:external_id "PICLO-UVA-5210" ;
+    flex:grid_connection_point "Cabina Primaria Reggio Emilia Nord - Feeder 4" ;
+    flex:name "UVA Rubiera-02" ;
+    flex:need_direction "EXPORT" ;
+    flex:qualification_status "QUALIFIED" ;
+    flex:version 1 .
+
+[] a flex:FlexibilityGraph ;
+    flex:consents <https://example.org/flexibility/consent/POD-RUBIERA-A/1>,
+        <https://example.org/flexibility/consent/POD-RUBIERA-B/1> ;
+    flex:enrollments <https://example.org/flexibility/enrollment/EVCS-RUBIERA-A/1>,
+        <https://example.org/flexibility/enrollment/EVCS-RUBIERA-B/1>,
+        <https://example.org/flexibility/enrollment/LOAD-RUBIERA-A/1>,
+        <https://example.org/flexibility/enrollment/LOAD-RUBIERA-B/1>,
+        <https://example.org/flexibility/enrollment/POD-RUBIERA-A/1>,
+        <https://example.org/flexibility/enrollment/POD-RUBIERA-B/1>,
+        <https://example.org/flexibility/enrollment/PV-RUBIERA-A/1>,
+        <https://example.org/flexibility/enrollment/PV-RUBIERA-B/1>,
+        <https://example.org/flexibility/enrollment/UVA-RUBIERA-02/1> ;
+    flex:evs <https://example.org/flexibility/asset/EVCS-RUBIERA-A>,
+        <https://example.org/flexibility/asset/EVCS-RUBIERA-B> ;
+    flex:loads <https://example.org/flexibility/asset/LOAD-RUBIERA-A>,
+        <https://example.org/flexibility/asset/LOAD-RUBIERA-B> ;
+    flex:market_profiles <https://example.org/flexibility/profile/EDIS-2026-B> ;
+    flex:memberships <https://example.org/flexibility/membership/UVA-RUBIERA-02/EVCS-RUBIERA-A>,
+        <https://example.org/flexibility/membership/UVA-RUBIERA-02/EVCS-RUBIERA-B>,
+        <https://example.org/flexibility/membership/UVA-RUBIERA-02/LOAD-RUBIERA-A>,
+        <https://example.org/flexibility/membership/UVA-RUBIERA-02/LOAD-RUBIERA-B>,
+        <https://example.org/flexibility/membership/UVA-RUBIERA-02/POD-RUBIERA-A>,
+        <https://example.org/flexibility/membership/UVA-RUBIERA-02/POD-RUBIERA-B>,
+        <https://example.org/flexibility/membership/UVA-RUBIERA-02/PV-RUBIERA-A>,
+        <https://example.org/flexibility/membership/UVA-RUBIERA-02/PV-RUBIERA-B> ;
+    flex:origins <https://example.org/flexibility/origin/CP-REGGIO-NORD/ambient_temperature/ACTUAL>,
+        <https://example.org/flexibility/origin/CP-REGGIO-NORD/exported_active_energy/ACTUAL_1HOUR>,
+        <https://example.org/flexibility/origin/CP-REGGIO-NORD/flexibility_demand/FORECASTED>,
+        <https://example.org/flexibility/origin/CP-REGGIO-NORD/imported_active_energy/ACTUAL_1HOUR>,
+        <https://example.org/flexibility/origin/CP-REGGIO-NORD/produced_active_energy/ACTUAL_1HOUR>,
+        <https://example.org/flexibility/origin/EVCS-RUBIERA-A/EVSE-1/ev_state_of_charge/ACTUAL>,
+        <https://example.org/flexibility/origin/EVCS-RUBIERA-A/delivered_session_energy/ACTUAL_15MINUTES>,
+        <https://example.org/flexibility/origin/EVCS-RUBIERA-A/estimated_downflex/ESTIMATED>,
+        <https://example.org/flexibility/origin/EVCS-RUBIERA-A/session_power/ACTUAL>,
+        <https://example.org/flexibility/origin/EVCS-RUBIERA-B/estimated_downflex/ESTIMATED>,
+        <https://example.org/flexibility/origin/EVCS-RUBIERA-B/session_power/ACTUAL_15MINUTES>,
+        <https://example.org/flexibility/origin/EVCS-RUBIERA-B/standby_state/ACTUAL>,
+        <https://example.org/flexibility/origin/LOAD-RUBIERA-A/active_power/ACTUAL_15MINUTES>,
+        <https://example.org/flexibility/origin/LOAD-RUBIERA-A/estimated_downflex/ESTIMATED>,
+        <https://example.org/flexibility/origin/LOAD-RUBIERA-B/active_power/ACTUAL_15MINUTES>,
+        <https://example.org/flexibility/origin/LOAD-RUBIERA-B/estimated_downflex/ESTIMATED>,
+        <https://example.org/flexibility/origin/POD-RUBIERA-A/active_power/ACTUAL_15MINUTES>,
+        <https://example.org/flexibility/origin/POD-RUBIERA-A/baseline_power/BASELINE>,
+        <https://example.org/flexibility/origin/POD-RUBIERA-A/estimated_downflex/ESTIMATED>,
+        <https://example.org/flexibility/origin/POD-RUBIERA-A/imported_active_energy/ACTUAL_15MINUTES>,
+        <https://example.org/flexibility/origin/POD-RUBIERA-A/zone_price/FORECASTED>,
+        <https://example.org/flexibility/origin/POD-RUBIERA-B/active_power/ACTUAL_15MINUTES>,
+        <https://example.org/flexibility/origin/POD-RUBIERA-B/baseline_power/BASELINE>,
+        <https://example.org/flexibility/origin/POD-RUBIERA-B/estimated_downflex/ESTIMATED>,
+        <https://example.org/flexibility/origin/POD-RUBIERA-B/imported_active_energy/ACTUAL_15MINUTES>,
+        <https://example.org/flexibility/origin/POD-RUBIERA-B/reactive_power/ACTUAL_15MINUTES>,
+        <https://example.org/flexibility/origin/POD-RUBIERA-B/zone_price/FORECASTED>,
+        <https://example.org/flexibility/origin/PV-RUBIERA-A/estimated_upflex/ESTIMATED>,
+        <https://example.org/flexibility/origin/PV-RUBIERA-A/produced_active_energy/ACTUAL_15MINUTES>,
+        <https://example.org/flexibility/origin/PV-RUBIERA-A/produced_active_power/ACTUAL>,
+        <https://example.org/flexibility/origin/PV-RUBIERA-A/produced_active_power/FORECASTED>,
+        <https://example.org/flexibility/origin/PV-RUBIERA-B/estimated_upflex/ESTIMATED>,
+        <https://example.org/flexibility/origin/PV-RUBIERA-B/produced_active_energy/ACTUAL_15MINUTES>,
+        <https://example.org/flexibility/origin/PV-RUBIERA-B/produced_active_power/ACTUAL>,
+        <https://example.org/flexibility/origin/PV-RUBIERA-B/produced_active_power/FORECASTED>,
+        <https://example.org/flexibility/origin/UVA-RUBIERA-02/actual_upflex/ACTUAL>,
+        <https://example.org/flexibility/origin/UVA-RUBIERA-02/baseline_power/BASELINE>,
+        <https://example.org/flexibility/origin/UVA-RUBIERA-02/estimated_downflex/ESTIMATED>,
+        <https://example.org/flexibility/origin/UVA-RUBIERA-02/estimated_flex_energy/FORECASTED>,
+        <https://example.org/flexibility/origin/UVA-RUBIERA-02/estimated_upflex/ESTIMATED> ;
+    flex:perimeters <https://example.org/flexibility/perimeter/CP-REGGIO-NORD>,
+        <https://example.org/flexibility/perimeter/CP-REGGIO-NORD/F4> ;
+    flex:pods <https://example.org/flexibility/asset/POD-RUBIERA-A>,
+        <https://example.org/flexibility/asset/POD-RUBIERA-B> ;
+    flex:properties <https://example.org/flexibility/prop/CP-REGGIO-NORD/ambient_temperature>,
+        <https://example.org/flexibility/prop/CP-REGGIO-NORD/exported_active_energy>,
+        <https://example.org/flexibility/prop/CP-REGGIO-NORD/flexibility_demand>,
+        <https://example.org/flexibility/prop/CP-REGGIO-NORD/imported_active_energy>,
+        <https://example.org/flexibility/prop/CP-REGGIO-NORD/produced_active_energy>,
+        <https://example.org/flexibility/prop/EVCS-RUBIERA-A/EVSE-1/ev_state_of_charge>,
+        <https://example.org/flexibility/prop/EVCS-RUBIERA-A/delivered_session_energy>,
+        <https://example.org/flexibility/prop/EVCS-RUBIERA-A/estimated_downflex>,
+        <https://example.org/flexibility/prop/EVCS-RUBIERA-A/session_power>,
+        <https://example.org/flexibility/prop/EVCS-RUBIERA-B/estimated_downflex>,
+        <https://example.org/flexibility/prop/EVCS-RUBIERA-B/session_power>,
+        <https://example.org/flexibility/prop/EVCS-RUBIERA-B/standby_state>,
+        <https://example.org/flexibility/prop/LOAD-RUBIERA-A/active_power>,
+        <https://example.org/flexibility/prop/LOAD-RUBIERA-A/estimated_downflex>,
+        <https://example.org/flexibility/prop/LOAD-RUBIERA-B/active_power>,
+        <https://example.org/flexibility/prop/LOAD-RUBIERA-B/estimated_downflex>,
+        <https://example.org/flexibility/prop/POD-RUBIERA-A/active_power>,
+        <https://example.org/flexibility/prop/POD-RUBIERA-A/baseline_power>,
+        <https://example.org/flexibility/prop/POD-RUBIERA-A/estimated_downflex>,
+        <https://example.org/flexibility/prop/POD-RUBIERA-A/imported_active_energy>,
+        <https://example.org/flexibility/prop/POD-RUBIERA-A/zone_price>,
+        <https://example.org/flexibility/prop/POD-RUBIERA-B/active_power>,
+        <https://example.org/flexibility/prop/POD-RUBIERA-B/baseline_power>,
+        <https://example.org/flexibility/prop/POD-RUBIERA-B/estimated_downflex>,
+        <https://example.org/flexibility/prop/POD-RUBIERA-B/imported_active_energy>,
+        <https://example.org/flexibility/prop/POD-RUBIERA-B/reactive_power>,
+        <https://example.org/flexibility/prop/POD-RUBIERA-B/zone_price>,
+        <https://example.org/flexibility/prop/PV-RUBIERA-A/estimated_upflex>,
+        <https://example.org/flexibility/prop/PV-RUBIERA-A/produced_active_energy>,
+        <https://example.org/flexibility/prop/PV-RUBIERA-A/produced_active_power>,
+        <https://example.org/flexibility/prop/PV-RUBIERA-B/estimated_upflex>,
+        <https://example.org/flexibility/prop/PV-RUBIERA-B/produced_active_energy>,
+        <https://example.org/flexibility/prop/PV-RUBIERA-B/produced_active_power>,
+        <https://example.org/flexibility/prop/UVA-RUBIERA-02/actual_upflex>,
+        <https://example.org/flexibility/prop/UVA-RUBIERA-02/baseline_power>,
+        <https://example.org/flexibility/prop/UVA-RUBIERA-02/estimated_downflex>,
+        <https://example.org/flexibility/prop/UVA-RUBIERA-02/estimated_flex_energy>,
+        <https://example.org/flexibility/prop/UVA-RUBIERA-02/estimated_upflex> ;
+    flex:pvs <https://example.org/flexibility/asset/PV-RUBIERA-A>,
+        <https://example.org/flexibility/asset/PV-RUBIERA-B> ;
+    flex:substations <https://example.org/flexibility/asset/CP-REGGIO-NORD> ;
+    flex:uvas <https://example.org/flexibility/node/UVA-RUBIERA-02> .
+

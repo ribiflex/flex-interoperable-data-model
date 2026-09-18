@@ -1,9 +1,6 @@
-# UC-02. Controllo di potenza delle infrastrutture di ricarica da parte del BSP su OCPP e CIR-RO
+# UC-01. Controllo di potenza delle infrastrutture di ricarica da parte del BSP su OCPP e CIR-RO
 
-Scheda di caso d'uso, struttura IEC 62559-2. Formalizzata sul metamodello
-`flexibility_schema.linkml.yaml` e sulla configurazione di riferimento `example.yaml` (v5.5.1), con
-resa RDF secondo `example.ttl`. Le istanze del paragrafo 8 sono raccolte in `example_uc02.yaml`, che
-ridimensiona le due infrastrutture di ricarica rispetto a `example.yaml`.
+Questo documento è una scheda riassuntiva del caso d'uso di controllo della potenza delle infrastrutture di ricarica da parte del BSP. Formalizzata sul metamodello `schema/flexibility_schema.linkml.yaml` e sulla configurazione di riferimento `use_cases/uc_01_instance_graph.yaml` (v5.5.1), con resa ontologia RDF secondo `use_cases/uc_01_instance_onto.ttl`. Le istanze del paragrafo 8 sono raccolte in `use_cases/uc_01_instance_actuation.yaml`.
 
 ---
 
@@ -13,49 +10,35 @@ ridimensiona le due infrastrutture di ricarica rispetto a `example.yaml`.
 
 | Campo | Valore |
 |---|---|
-| Identificativo | `UC-02` |
+| Identificativo | `UC-01` |
 | Area e dominio | Dispacciamento di flessibilità, livello di distribuzione, ricarica di veicoli elettrici |
 | Nome | Controllo di potenza delle EVCS da parte del BSP su OCPP e CIR-RO (V1G) |
-| Configurazione di riferimento | `example.yaml` più `example_uc02.yaml`, unità `flex:node/UVA-RUBIERA-02` |
+| Configurazione di riferimento | `uc_01_instance_graph.yaml` più `uc_01_instance_actuation.yaml`, unità `flex:node/UVA-RUBIERA-02` |
 | Risorse attuate | `flex:asset/EVCS-RUBIERA-A`, OCPP, 2 EVSE trifase da 22 kW, stazione 44 kW, setpoint ammesso in [8,4; 44,0]. `flex:asset/EVCS-RUBIERA-B`, CIR-RO, 1 EVSE monofase da 7,4 kW, setpoint ammesso in [1,0; 6,0] |
 
-### 1.2 Gestione delle versioni
+### 1.2 Ambito e obiettivi
 
-| Versione | Data | Autore | Modifica |
-|---|---|---|---|
-| 0.1 | 2026-09-11 | gruppo LA3.4 | Prima formalizzazione |
-| 1.0 | 2026-09-17 | gruppo LA3.4 | Riscrittura sull'istanza `example.yaml`. Allineamento di `FlexInstruction` agli slot effettivi. Correzione del canale CIR-RO |
-| 1.1 | 2026-09-17 | gruppo LA3.4 | Ottimizzazione trattata come scatola nera. Sintesi delle realizzazioni di protocollo. Istanze in JSON-LD e file YAML separato |
-| 1.2 | 2026-09-17 | gruppo LA3.4 | Ridimensionamento degli asset. Ordine unico da 20 kW. Sola variante del distacco del CIR |
-| 1.3 | 2026-09-17 | gruppo LA3.4 | Inviluppo di modulazione di `EVCS-RUBIERA-B` portato a [1,0; 6,0] kW. Correzione della lettura di `min_power` e `max_power`, che delimitano il setpoint e non la quota di riduzione. Modifiche recepite in `example.yaml` |
-
-### 1.3 Ambito e obiettivi
-
+Il caso d'uso analizzato è qua brevemente riassunto.
 Il DSO emette un ordine di fornitura a valle di un esito d'asta sull'unità `UVA-RUBIERA-02`.
 BSP-Mercato registra l'ordine, verifica ammissibilità ed eleggibilità e restituisce l'offerta.
-BSP-Intelligente produce una serie di setpoint per risorsa e una `FlexInstruction` che la porta. La
+BSP-Intelligente produce una serie di setpoint per risorsa e una `FlexInstruction` che la referenzia. La
 scheda dettaglia le due istruzioni dirette alle infrastrutture di ricarica e le loro realizzazioni
-di protocollo per la limitazione di potenza. Si ferma prima della determinazione di consuntivazione.
+di protocollo per la limitazione di potenza, fermandosi prima della determinazione di consuntivazione.
 
 Obiettivi:
 1. Una `FlexInstruction` si realizza su entrambi i protocolli senza che l'emittente conosca il
    protocollo.
-2. L'esito di entrambi i canali atterra su `status` e `rejection_reason`, con i quattro codici
-   `Cause` della CEI PAS 57-127 rappresentati.
-3. Il vocabolario di `ModulationCapability` è sufficiente a emettere comandi validi su entrambi i
-   canali e su granularità di comando diverse.
+2. L'esito di entrambe le attuazioni sui differenti protocolli finisce su `status` e `rejection_reason`, con i quattro codici `Cause` della CEI PAS 57-127 rappresentati.
+3. Il vocabolario di `ModulationCapability` è sufficiente a emettere comandi validi per entrambi i protocolli considerati e su granularità di comando diverse.
 
-### 1.4 Narrativa
+### 1.3 Narrativa
 
-Il DSO ordina una riduzione di 20 kW sull'UVA per la finestra 2026-09-17 18:00-19:00.
-BSP-Intelligente attribuisce 16 kW alla colonnina OCPP e 4 kW alla colonnina attestata dal CIR, ed
-emette una `FlexInstruction` per risorsa. Sulla colonnina OCPP l'istruzione diventa due profili di
-ricarica, uno per EVSE, che portano la stazione da 44 kW a 28 kW. Sulla colonnina attestata dal CIR
-l'istruzione diventa un comando di modulazione della potenza massima, che porta la stazione da
-6 kW a 2 kW. Entrambe le risorse riscontrano il comando e restituiscono telemetria. Alle 18:41 il
-CIR perde la comunicazione con il RO e rientra in modalità autonoma.
+Il DSO ordina una riduzione di 20 kW sull'UVA menzionata precedentemente per la finestra 2026-09-17 18:00-19:00.
+BSP-Intelligente attribuisce 16 kW alla colonnina OCPP e 4 kW alla colonnina attestata dal CIR, poi
+emette una `FlexInstruction` per risorsa, la quale fa riferimento ad una serie di Setpoint prodotti dall'ottimizzatore. Per la colonnina OCPP l'istruzione si trasforma in due profili di
+ricarica, uno per EVSE, che portano la potenza erogata complessivamente dalla stazione da 44 kW a 28 kW. Sulla colonnina attestata dal CIR l'istruzione diventa un comando di modulazione della potenza massima, che porta la potenza erogata complessivamente dalla stazione da 6 kW a 2 kW. Entrambe le risorse accettano l'invio del comando e restituiscono l'esito tramite la telemetria. Alle 18:41 il CIR perde la comunicazione con il RO e rientra in modalità autonoma.
 
-### 1.5 Indicatori di prestazione
+### 1.4 Indicatori di prestazione
 
 | Indicatore | Definizione | Obiettivo |
 |---|---|---|
@@ -64,18 +47,16 @@ CIR perde la comunicazione con il RO e rientra in modalità autonoma.
 | Convergenza della telemetria | Ritorni OCPP e ritorni inoltrati dal CIR nella stessa forma `Origin` | una forma, due provenienze |
 | Idempotenza | Rinvii del medesimo comando rilevati per `idempotency_key` | 100 % |
 | Granularità | Comando per EVSE su un canale e comando di stazione sull'altro, dalla stessa forma di istruzione | entrambe |
-| Validazione | `example_uc02.yaml` sotto `linkml-validate` e `pyshacl` | nessun errore |
+| Validazione | `uc_01_instance_actuation.yaml` sotto `linkml-validate` e `pyshacl` | nessun errore |
 
-### 1.6 Condizioni del caso d'uso
+### 1.5 Condizioni del caso d'uso
 
 Ipotesi:
-- La disponibilità è aggiudicata e nominata secondo UC-01. UC-02 legge la `FlexNomination` come
-  inviluppo impegnato per la finestra.
+- La disponibilità è già stata aggiudicata e nominata.
 - Entrambe le EVCS hanno un `FlexEnrollment` con `enrollment_status: QUALIFIED` sul profilo
   `flex:profile/EDIS-2026-B`, con `enabled_quantity_kw` pari a 44,0 kW e a 6,0 kW.
 - Entrambe le EVCS hanno un `AggregateMembership` valido su `UVA-RUBIERA-02`.
-- L'adesione dell'utente finale è registrata sui due POD. Il rilievo 5 riporta la questione della
-  copertura sulle singole EVCS.
+- L'adesione dell'utente finale è registrata sui due POD. 
 - Ciascuna EVCS espone una `ModulationCapability` su `(ACTIVE, IMPORT)` con
   `setpoint_unit: KILOWATT`, `setpoint_step: 0.1` e `min_command_interval: PT30S`.
 
@@ -88,7 +69,7 @@ Prerequisiti:
 - Nessuna delle due risorse è in funzionamento di sottofrequenza. Secondo la CEI 0-21 Allegato X
   (X.5.3), il servizio in sottofrequenza è prioritario sui comandi per servizi ancillari.
 
-### 1.7 Classificazione
+### 1.6 Classificazione
 
 | Attributo | Valore |
 |---|---|
@@ -97,16 +78,6 @@ Prerequisiti:
 | Generico o regionale | Regionale per il canale CIR-RO. Generico per il canale OCPP |
 | Priorità | Alta |
 | Parole chiave | V1G, OCPP, CIR, RO, CEI PAS 57-127, `FlexInstruction`, modulazione di potenza |
-
-### 1.8 Note generali
-
-Lo schema assegna a `FlexInstruction` il `class_uri` `s4ener:FlexibilityInstruction`, con
-`narrow_mappings` verso le istruzioni S2 tipizzate per tipo di controllo. Nel modello il tipo di
-controllo resta implicito nella serie portata da `time_series`.
-
-`s4ener:FlexRequest` è riservato all'ordine di fornitura del DSO e `s4ener:FlexOffer` all'offerta di
-dispacciamento. Le classi della corsia di asta conservano URI nello spazio `flex:`. In SAREF4ENER i
-tre termini vivono al livello EMS-dispositivo. Qui vivono al livello BSP-RO.
 
 ---
 
@@ -171,16 +142,14 @@ sequenceDiagram
 
 | Rif. | Documento |
 |---|---|
-| R1 | `flexibility_schema_linkml.yaml` |
-| R2 | `example.yaml`, `example_uc02.yaml` |
-| R3 | `example.ttl` |
+| R1 | `schema/flexibility_schema_linkml.yaml` |
+| R2 | `use_cases/uc_01/uc_01_instance_graph.yaml`, `use_cases/uc_01/uc_01_instance_actuation.yaml` |
+| R3 | `use_cases/uc_01/uc_01_instance_onto.ttl` |
 | R4 | CEI 0-21 Allegato X, revisione CEI CT316 del 08-05-2026 |
 | R5 | CEI PAS 57-127:2025-10, Sezione 7 |
 | R6 | OCPP 1.6 e 2.0.1 |
 | R7 | SAREF4ENER, ETSI TS 103 410-1 v2.1.1 |
-| R8 | `OCPP_Logical_Blocks.md`, `OCPP_Advanced_Use_Cases.md`, `OCPP_Workflows_Guide.md`, `csms_example.py` |
-| R9 | IEC 62559-2, SGAM |
-| R10 | UC-01 |
+| R8 | IEC 62559-2, SGAM |
 
 ---
 
@@ -196,15 +165,14 @@ sequenceDiagram
 ### 4.2 Passi dello scenario S1
 
 Precondizioni:
-* Nomina `CONFIRMED` per la finestra.
-* EVCS abilitate e membri dell'unità.
+* Nomina in stato `CONFIRMED` per la finestra.
+* EVCS abilitate e riconosciute come membri dell'UVA.
 * `LD_CIR/LLN0.Loc.stVal` a true.
 * Stazione OCPP connessa con versione dichiarata.
 
 Postcondizioni:
 * Ciascuna EVCS applica il proprio limite.
-* La piattaforma detiene una serie di setpoint e una serie di riscontro per risorsa.
-* Ogni transizione di modalità che incide sull'obbligo è un campione sulla serie dello stato di controllo.
+* La piattaforma detiene una serie di setpoint inviati e una serie di riscontro per risorsa.
 
 | Passo | Attività | Servizio | Produttore e destinatario | Informazione | Canale |
 |---|---|---|---|---|---|
@@ -222,20 +190,10 @@ Postcondizioni:
 | 6 | Aggiornamento dello stato dell'istruzione | UPDATE | Connettore OCPP e RO verso piattaforma | `status`, `acknowledged_at` | interno |
 | 7 | Atterraggio dei ritorni sulle serie di riscontro | UPDATE | Connettore OCPP e RO verso piattaforma | `Origin` con `type: ACTUAL` | serie temporali |
 
-Il passo 3 è una scatola nera per questa scheda. Il suo contratto di uscita è verificabile: la serie
-di setpoint di ciascuna risorsa ha risoluzione compatibile con `max_schedule_points`, valori entro
-`[min_power, max_power]` dell'inviluppo, passo multiplo di `setpoint_step` e distanza fra emissioni
-successive non inferiore a `min_command_interval`.
-
 Gli slot `min_power` e `max_power` di `ModulationCapability` delimitano il setpoint ammesso sulla
 risorsa. Il pavimento è la potenza più bassa a cui la risorsa può essere tenuta, fissata dalla
 segnalazione di pilota IEC 61851 che non scende sotto i 6 A. Sotto quella soglia la risorsa si
 sospende, e per questo `supports_suspension` è un flag separato.
-
-Un ordine si scompone su due assi. Sul primo, `FlexOffer.includes` raccoglie una serie di setpoint
-per ciascuna risorsa attuata, e ogni serie riceve la propria `FlexInstruction`. Sul secondo, ogni
-serie porta da 1 a `max_schedule_points` valori nel tempo. La quantità richiesta al passo 1 è quindi
-un solo numero, e quello che arriva ai dispositivi è un insieme di setpoint.
 
 | Risorsa | Assorbimento | Setpoint | Riduzione | Per EVSE | Inviluppo |
 |---|---|---|---|---|---|
@@ -257,10 +215,9 @@ modalità autonoma. Il fatto osservabile è un campione su `LD_CIR/LLN0.Loc.stVa
 atterra sulla grandezza `control_mode_state` di `EVCS-RUBIERA-B`. Il vincolo da 2,0 kW cessa di
 applicarsi e la colonnina torna a modulare sui dati del misuratore al punto di consegna.
 
-L'istruzione in volo passa a `status: FAILED`, con `rejection_reason` che cita la serie. La
-conseguenza di mercato è un `AvailabilityDeclaration` con `cause: ASSET_FAULT` e
-`affected_resources` che nomina la risorsa. Il modello non introduce classi nuove per questo caso.
-Il fatto tecnico resta nella corsia di grafo. La conseguenza di mercato sta nella corsia di mercato.
+L'istruzione in atto passa a `status: FAILED`, con `rejection_reason` che cita la serie. La
+conseguenza di mercato è un record di tipo `AvailabilityDeclaration` con `cause: ASSET_FAULT` e
+`affected_resources` che nomina la risorsa. 
 
 L'istruzione verso `EVCS-RUBIERA-A` non è toccata. La riduzione erogata scende da 20 kW a 16 kW
 dalle 18:41. Sull'ora la fornitura vale 16,0 kWh da A più 4,0 × 41/60 = 2,733 kWh da B, per un
@@ -325,14 +282,13 @@ dove la serie idonea alla consuntivazione porta `authority: DSO`.
 | `rejection_reason` | assente | motivo restituito dalla stazione | `Cause` 1, 2 o 3 |
 | `abnormal_condition` | `s4ener:abnormalCondition` | assente | `CIRQFVR1.UnHzStr.stVal` |
 
-Tatt non è uno slot dell'istruzione. È `ModulationCapability.min_command_interval` sulla risorsa,
+Tatt non è uno slot dell'istruzione, è mappato sul campo della risorsa `ModulationCapability.min_command_interval`,
 con valore `PT30S` su entrambe le EVCS. La CEI 0-21 Allegato X (X.5) lo dichiara parametrizzabile
-fra 1 e 60 secondi con default 30 secondi. La collocazione sulla risorsa consente di rispettare il
-vincolo prima di emettere.
+fra 1 e 60 secondi con default 30 secondi.
 
-La chiave di idempotenza si comporta in modo diverso sui due canali. Sul canale CIR-RO l'`UUID` del
+La chiave di idempotenza si comporta in modo diverso per i due protocolli. Per CIR-RO l'`UUID` del
 comando è la chiave, perché la CEI PAS 57-127 (7.3.5) prescrive che l'Acknowledge conservi l'`UUID`
-originale. Sul canale OCPP l'identificativo di profilo è un intero con visibilità limitata alla
+originale. Per OCPP l'identificativo di profilo è un intero con visibilità limitata alla
 stazione, quindi la chiave resta quella di modello e il connettore registra la corrispondenza in un
 `ExternalIdentifier`.
 
@@ -353,39 +309,51 @@ stazione, quindi la chiave resta quella di modello e il connettore registra la c
 | `CSIDWMX2.WLimPctSpt.ctlVal` | Comando di modulazione, tipo 2 | riscontro su `power_limit` | KILOWATT |
 | `CSIDESE2.ClcStr.ctlVal` | Comando di sospensione, tipo 2 | riscontro su `standby_state` | NONE |
 
-I nomi completi portano il prefisso `LD_CIR/`. Il campo `Invalidity` vale 0 per dato valido, 1 per
-invalido e 2 per discutibile. Il campo `ErrorCode` segue la Quality type definition della
-IEC 61850-7-3. Il connettore usa i due campi, insieme a `time_sync_state`, per valorizzare
-`Origin.fit_for_settlement`.
+I vari data object scambiati dal protocollo CIR/RO sono qui riportati con l'equivalente del modello dati proposto, la colonna Grandezza riporta campi di `FlexEvcs`.
 
-Il canale OCPP copre un sottoinsieme diverso. `session_power` e `delivered_session_energy` arrivano
-dai `MeterValues` e dai `TransactionEvent`. Lo stato operativo arriva da `StatusNotification`.
-`available_power` e `control_timeout` non hanno controparte OCPP, perché nascono dalla lettura del
-misuratore 2G al punto di consegna.
+### 6.4 I messaggi OCPP e grandezze di `FlexEvcs`
+
+| Messaggio e campo | Definizione | Grandezza | Unità |
+|---|---|---|---|
+| `MeterValues`, measurand `Power.Active.Import`, per `evseId` | Potenza attiva istantanea prelevata dalla stazione | `session_power` | KILOWATT |
+| `MeterValues`, measurand `Energy.Active.Import.Register` | Energia attiva cumulata erogata nella sessione | `delivered_session_energy` | KILOWATT_HOUR |
+| `MeterValues`, measurand `SoC` | Stato di carica della batteria del veicolo connesso | `ev_state_of_charge` | PERCENT |
+| `MeterValues`, measurand `Power.Offered` | Potenza massima offerta al veicolo, limite in vigore | `power_limit` | KILOWATT |
+| `GetCompositeSchedule.conf`, `chargingSchedule` | Profilo risultante dalla pila dei profili di ricarica | `power_limit` | KILOWATT |
+| `StatusNotification`, `ConnectorStatusEnum` | Stato del connettore: Available, Occupied, Reserved, Unavailable, Faulted | `operational_state` | NONE |
+| `TransactionEvent`, `chargingState` a `SuspendedEVSE` | Sessione aperta con erogazione sospesa dalla stazione | `standby_state` | NONE |
+| `TransactionEvent`, `chargingState` a `SuspendedEV` | Sessione aperta con erogazione sospesa dal veicolo | `standby_state` | NONE |
+| Stato del WebSocket più `registration_status` accettato | Stazione sotto controllo del CSMS oppure in esercizio locale | `control_mode_state` | NONE |
+| `SmartChargingCtrlrEnabled` | Disponibilità della stazione alla modulazione esterna | `modulation_state` | NONE |
+| assente | Potenza disponibile al punto di consegna | `available_power` | KILOWATT |
+| assente | Tempo residuo prima del distacco del limitatore | `control_timeout` | SECOND |
+
+Le misure presenti nei messaggi scambiati dal protocollo OCPP sono qui riportati con l'equivalente del modello dati proposto, la colonna Grandezza riporta campi di `FlexEvcs`.
 
 ### 6.4 Resa RDF
 
-`example.ttl` fissa `flex:` su `https://example.org/flexibility/`, `s4ener:` su
+`use_cases/uc_01/uc_01_instance_onto.ttl` fissa `flex:` su `https://example.org/flexibility/`, `s4ener:` su
 `https://saref.etsi.org/saref4ener/` e `saref:` su `https://saref.etsi.org/core/`. Le istanze
 dichiarano il solo tipo foglia, quindi l'appartenenza a `flex:FlexInterface` e a `saref:Device` va
 derivata per inferenza RDFS e la verifica SHACL richiede il grafo di ontologia come grafo di
 estensione.
 
-I valori di enumerazione sono resi come stringhe, salvo dove lo schema dichiara un `meaning:`. La
-serie di setpoint porta quindi `flex:usage s4ener:SetPoint` e `flex:type "PLANNED"`. Gli oggetti di
-dispacciamento atterrano direttamente nello spazio dei nomi SAREF4ENER, perché i loro `class_uri`
+I valori di enumerazione sono resi come stringhe, salvo dove lo schema dichiara un `meaning:`. Ad esempio, la
+serie di setpoint ha le seguenti object properties:
+* `flex:usage s4ener:SetPoint` 
+* `flex:type "PLANNED"`. 
+Gli oggetti di dispacciamento si mappano direttamente nello spazio dei nomi SAREF4ENER, perché i loro `class_uri`
 sono `s4ener:FlexRequest`, `s4ener:FlexOffer` e `s4ener:FlexibilityInstruction`.
 
 ---
 
-## 8. Istanze (esempio svolto)
+## 7. Istanze (esempio svolto)
 
-L'ordine chiede 20 kW sulla finestra 2026-09-17 18:00-19:00. L'ottimizzatore attribuisce 16 kW a `EVCS-RUBIERA-A` e 4 kW a
-`EVCS-RUBIERA-B`. Gli identificativi seguono le convenzioni di `example.yaml`. La divisione fra i
-file è questa: `example.yaml` porta la corsia di grafo, con topologia, inviluppi e serie di
-riscontro, e `example_uc02.yaml` porta la corsia di mercato e le serie di setpoint.
+L'ordine chiede 20 kW sulla finestra 2026-09-17 18:00-19:00. L'ottimizzatore attribuisce 16 kW a `EVCS-RUBIERA-A` e 4 kW a `EVCS-RUBIERA-B`. Gli identificativi seguono le convenzioni di `schema/uc_01_instance_graph.yaml`. La divisione fra i file è questa:
+*`use_cases/uc_01/uc_01_instance_graph.yaml` contiene la struttura a grafo, con topologia, inviluppi e serie di riscontro. Questi oggetti sono una configurazione già presente nel sistema e che rappresenta le risorse disponibili ed i loro collegamenti.
+*`use_cases/uc_01/uc_01_instance_actuation.yaml` contiene la struttura di mercato e le serie di setpoint, le quali vengono materializzate a seguito dell'effettivo evento di richiesta di flessibilità.
 
-### 8.1 Ordine, offerta e istruzioni (JSON-LD)
+### 7.1 Ordine, offerta e istruzioni (JSON-LD)
 
 ```json
 {
@@ -459,10 +427,10 @@ riscontro, e `example_uc02.yaml` porta la corsia di mercato e le serie di setpoi
 }
 ```
 
-L'istruzione non porta uno slot verso la risorsa. Il percorso passa da `relates_to_offer` e da
-`FlexOffer.produced_by`, e la grandezza comandata è identificata dalla serie in `time_series`.
+L'istruzione non è direttamente collegata alla risorsa. Il percorso passa da `relates_to_offer` e da
+`FlexOffer.produced_by`, e la serie temporale che contiene i setpoint da attuare è identificata dal valore del campo `time_series`.
 
-### 8.2 Serie di setpoint (JSON-LD)
+### 7.2 Serie di setpoint (JSON-LD)
 
 ```json
 {
@@ -510,14 +478,13 @@ L'istruzione non porta uno slot verso la risorsa. Il percorso passa da `relates_
 ```
 
 La risoluzione temporale discende da `max_schedule_points`. `EVCS-RUBIERA-A` dichiara 24 punti
-ammessi, quindi la serie porta quattro punti quartorari a 28,0 kW. `EVCS-RUBIERA-B` dichiara 1 punto
-ammesso, quindi la serie porta un solo valore di 2,0 kW sull'intera ora. I campioni risiedono sul
+ammessi, quindi la serie contiene quattro punti quartorari a 28,0 kW. `EVCS-RUBIERA-B` dichiara 1 punto
+ammesso, quindi la serie contiene un solo valore di 2,0 kW sull'intera ora. Questi valori risiedono sul
 database delle serie temporali, indirizzati da `Origin.topic`.
 
-### 8.3 Realizzazione OCPP per `EVCS-RUBIERA-A`
+### 7.3 Realizzazione OCPP per `EVCS-RUBIERA-A`
 
-La stazione dichiara `control_granularity: EVSE`. Una istruzione di modello produce due messaggi di
-protocollo, uno per EVSE, con il tetto di stazione ripartito in parti uguali.
+La stazione dichiara `control_granularity: EVSE`. Una `FlexInstruction` con relativa serie temporale di setpoint produce due messaggi di protocollo, uno per EVSE, con il tetto di stazione ripartito in parti uguali. Questa logica è applicata arbitrariamente a livello di connettore, potenzialmente può essere anche governata dal BSP-Intelligente e popolare due serie temporali, una per EVSE.
 
 ```json
 [2, "9d1c4f2a", "SetChargingProfile", {
@@ -545,12 +512,11 @@ protocollo, uno per EVSE, con il tetto di stazione ripartito in parti uguali.
 
 Il secondo messaggio è identico, con `evseId: 2`, `id: 380102` e il proprio `transactionId`. La
 risorsa dichiara `setpoint_unit: KILOWATT` e `chargingRateUnit` ammette W oppure A, quindi il
-connettore converte. La realizzazione alternativa impone il tetto di 28000 W all'intera stazione con
-`evseId: 0` e finalità `ChargingStationExternalConstraints`, disponibile su OCPP 2.0 e successivi.
+connettore effettua la relativa conversione. La realizzazione alternativa impone il tetto di 28000 W all'intera stazione con `evseId: 0` e finalità `ChargingStationExternalConstraints`, disponibile su OCPP 2.0 e successivi.
 
 La risposta della stazione è `SetChargingProfileResponse` con `status` `Accepted` oppure `Rejected`.
 
-### 8.4 Realizzazione CEI PAS 57-127 per `EVCS-RUBIERA-B`
+### 7.4 Realizzazione CEI PAS 57-127 per `EVCS-RUBIERA-B`
 
 Secondo la CEI PAS 57-127 (7.1), i messaggi applicativi sono codificati in JSON secondo la
 IETF RFC 8259 e racchiusi in sezioni CDATA XML, una per Application Data Unit, su XMPP. Secondo la
@@ -590,7 +556,7 @@ esprime lo stesso comando in kW. `Timetag` e `Tmax` sono secondi UTC dal 1970-01
 alle 17:46 e alle 19:00 del 17 settembre 2026 nel fuso italiano. Un rifiuto porta `Ack: false` e un
 `Cause` fra 1, 2 e 3.
 
-### 8.5 Telemetria di ritorno
+### 7.5 Telemetria di ritorno
 
 Misure cicliche dal CIR, ogni 20 secondi secondo la CEI PAS 57-127 (7.3.1). L'ADU va trasmessa per
 intero a ogni invio.
@@ -619,16 +585,14 @@ La colonnina assorbe 1,95 kW contro un tetto di 2,0 kW. Il punto di consegna pre
 una potenza disponibile di 550 kW.
 
 Il ritorno OCPP porta le stesse grandezze della colonnina attraverso `MeterValues` e
-`TransactionEvent`. Le due telemetrie atterrano su serie con la stessa forma `Origin`. I
-qualificatori distinguono la provenienza: `source` vale `ocpp-csms` per `EVCS-RUBIERA-A` e
-`cir-connector` per `EVCS-RUBIERA-B`, `temporal_resolution` vale `PT1M` sul canale OCPP e `PT20S`
+`TransactionEvent`. 
+
+Le due telemetrie finiscono sulle serie relative, già menzionate nel capitolo 6. I qualificatori distinguono la provenienza: `source` vale `ocpp-csms` per `EVCS-RUBIERA-A` e `cir-connector` per `EVCS-RUBIERA-B`, `temporal_resolution` vale `PT1M` sul canale OCPP e `PT20S`
 sul canale CIR-RO. Entrambe portano `authority: BSP`.
 
-La serie idonea alla consuntivazione è distinta. È
-`flex:origin/POD-RUBIERA-B/active_power/ACTUAL_15MINUTES`, con `source: dso-metering-feed`,
-`authority: DSO` e risoluzione `PT15M`, agganciata al POD.
+La serie idonea alla consuntivazione è distinta. È `flex:origin/POD-RUBIERA-B/active_power/ACTUAL_15MINUTES`, con `source: dso-metering-feed`, `authority: DSO` e risoluzione `PT15M`, agganciata al POD.
 
-### 8.6 Caduta della comunicazione con il RO
+### 7.6 Caduta della comunicazione con il RO
 
 Stato trasmesso dal CIR nell'ADU degli stati.
 
@@ -671,9 +635,9 @@ Conseguenza di mercato registrata dal BSP.
 
 ---
 
-## 9. Piano di validazione
+## 8. Piano di validazione
 
-1. Caricare `example_uc02.yaml` insieme a `example.yaml`, sostituendo le voci omonime, ed eseguire
+1. Caricare `uc_01_instance_actuation.yaml` insieme a `uc_01_instance_graph.yaml`, sostituendo le voci omonime, ed eseguire
    `linkml-validate` sul contenitore di serializzazione. Convertire in Turtle con `linkml-convert`.
    Eseguire `pyshacl` con il grafo di ontologia come grafo di estensione e inferenza RDFS.
 2. Accertare che `series_key` sia unico, che la coppia `(topic, version)` sia unica e che
@@ -699,7 +663,7 @@ Conseguenza di mercato registrata dal BSP.
 
 ---
 
-## 10. Termini e definizioni
+## 9. Termini e definizioni
 
 | Termine | Definizione |
 |---|---|
@@ -719,12 +683,12 @@ Conseguenza di mercato registrata dal BSP.
 
 ---
 
-## 11. Rilievi e punti aperti
+## 10. Rilievi e punti aperti
 
-1. I nomi delle collezioni di primo livello usati in `example_uc02.yaml` per la corsia di mercato
+1. I nomi delle collezioni di primo livello usati in `uc_01_instance_actuation.yaml` per la corsia di mercato
    vanno confermati su `flexibility_dataset.linkml.yaml`, che non è fra i documenti disponibili.
 
-2. In `example.yaml` la serie `flex:origin/EVCS-RUBIERA-B/session_power/ACTUAL_15MINUTES` porta
+2. In `uc_01_instance_graph.yaml` la serie `flex:origin/EVCS-RUBIERA-B/session_power/ACTUAL_15MINUTES` porta
    `source: ems-gateway` e `temporal_resolution: PT1M`. Secondo la CEI PAS 57-127 (7.3.1), le misure
    cicliche del CIR arrivano ogni 20 secondi. La serie di `standby_state` della stessa risorsa porta
    già `source: cir-connector` e `PT20S`. Allineare sorgente, tipo e risoluzione.
@@ -739,7 +703,7 @@ Conseguenza di mercato registrata dal BSP.
    8.4 usa `MaximumPower`. La grafia esatta va confermata sugli esempi dell'Allegato C della
    CEI PAS 57-127, che non è fra i documenti disponibili.
 
-5. In `example.yaml` gli `EndUserConsent` esistono sui due POD. Le EVCS non hanno un record proprio.
+5. In `uc_01_instance_graph.yaml` gli `EndUserConsent` esistono sui due POD. Le EVCS non hanno un record proprio.
    La partecipazione richiede abilitazione e adesione entrambe valide. Decidere se l'adesione al POD
    copre le risorse a valle e registrare la decisione nel profilo di mercato.
 
