@@ -13,13 +13,13 @@ Questo documento è una scheda riassuntiva del caso d'uso di controllo della pot
 | Identificativo | `UC-01` |
 | Area e dominio | Dispacciamento di flessibilità, livello di distribuzione, ricarica di veicoli elettrici |
 | Nome | Controllo di potenza delle EVCS da parte del BSP su OCPP e CIR-RO (V1G) |
-| Configurazione di riferimento | `uc_01_instance_graph.yaml` più `uc_01_instance_actuation.yaml`, unità `flex:node/UVA-RUBIERA-02` |
-| Risorse attuate | `flex:asset/EVCS-RUBIERA-A`, OCPP, 2 EVSE trifase da 22 kW, stazione 44 kW, setpoint ammesso in [8,4; 44,0]. `flex:asset/EVCS-RUBIERA-B`, CIR-RO, 1 EVSE monofase da 7,4 kW, setpoint ammesso in [1,0; 6,0] |
+| Configurazione di riferimento | `uc_01_instance_graph.yaml` più `uc_01_instance_actuation.yaml`, unità `flex:node/UVA-EXAMPLE-02` |
+| Risorse attuate | `flex:asset/EVCS-EXAMPLE-A`, OCPP, 2 EVSE trifase da 22 kW, stazione 44 kW, setpoint ammesso in [8,4; 44,0]. `flex:asset/EVCS-EXAMPLE-B`, CIR-RO, 1 EVSE monofase da 7,4 kW, setpoint ammesso in [1,0; 6,0] |
 
 ### 1.2 Ambito e obiettivi
 
 Il caso d'uso analizzato è qua brevemente riassunto.
-Il DSO emette un ordine di fornitura a valle di un esito d'asta sull'unità `UVA-RUBIERA-02`.
+Il DSO emette un ordine di fornitura a valle di un esito d'asta sull'unità `UVA-EXAMPLE-02`.
 BSP-Mercato registra l'ordine, verifica ammissibilità ed eleggibilità e restituisce l'offerta.
 BSP-Intelligente produce una serie di setpoint per risorsa e una `FlexInstruction` che la referenzia. La
 scheda dettaglia le due istruzioni dirette alle infrastrutture di ricarica e le loro realizzazioni
@@ -55,7 +55,7 @@ Ipotesi:
 - La disponibilità è già stata aggiudicata e nominata.
 - Entrambe le EVCS hanno un `FlexEnrollment` con `enrollment_status: QUALIFIED` sul profilo
   `flex:profile/EDIS-2026-B`, con `enabled_quantity_kw` pari a 44,0 kW e a 6,0 kW.
-- Entrambe le EVCS hanno un `AggregateMembership` valido su `UVA-RUBIERA-02`.
+- Entrambe le EVCS hanno un `AggregateMembership` valido su `UVA-EXAMPLE-02`.
 - L'adesione dell'utente finale è registrata sui due POD. 
 - Ciascuna EVCS espone una `ModulationCapability` su `(ACTIVE, IMPORT)` con
   `setpoint_unit: KILOWATT`, `setpoint_step: 0.1` e `min_command_interval: PT30S`.
@@ -94,12 +94,12 @@ sequenceDiagram
     participant BM as BSP-Mercato
     participant BI as BSP-Intelligente
     participant OC as Connettore OCPP (CSMS)
-    participant A as EVCS-RUBIERA-A
+    participant A as EVCS-EXAMPLE-A
     participant RO as RO
-    participant CIR as CIR di POD-RUBIERA-B
-    participant B as EVCS-RUBIERA-B
+    participant CIR as CIR di POD-EXAMPLE-B
+    participant B as EVCS-EXAMPLE-B
 
-    DSO->>BM: FlexRequest (riduzione 20 kW su UVA-RUBIERA-02)
+    DSO->>BM: FlexRequest (riduzione 20 kW su UVA-EXAMPLE-02)
     BM->>BI: Ordine ammesso, finestra impegnata
     BI->>BI: Ottimizzazione (scatola nera): 16 kW su A, 4 kW su B
     BI->>BI: Serie di setpoint per risorsa, una FlexInstruction per serie
@@ -130,11 +130,11 @@ sequenceDiagram
 | BSP-Mercato | Sistema | Riceve la `FlexRequest`, verifica ammissibilità ed eleggibilità, restituisce la `FlexOffer` |
 | BSP-Intelligente | Sistema | Produce le serie di setpoint e le `FlexInstruction`. Sceglie il canale in base a `control_granularity` |
 | Connettore OCPP | Sistema, interno alla piattaforma | Traduce l'istruzione in profili di ricarica, mantiene la corrispondenza fra identificativi, ingerisce `MeterValues` e `TransactionEvent` |
-| EVCS-RUBIERA-A | Dispositivo OCPP | Applica il profilo ai propri due EVSE. Restituisce stato e misure di sessione |
+| EVCS-EXAMPLE-A | Dispositivo OCPP | Applica il profilo ai propri due EVSE. Restituisce stato e misure di sessione |
 | RO | Sistema, attore distinto | Consuma l'istruzione per le risorse attestate da CIR, emette il comando, restituisce riscontro e telemetria |
 | CIR | Controllore | Attua il comando in modalità asservita rispettando il vincolo della potenza disponibile. Rientra in modalità autonoma alla caduta della comunicazione |
 | CSC | Controllore di impianto di ricarica | Riceve dal CIR la potenza massima della CSI e la applica all'EVSE |
-| EVCS-RUBIERA-B | Dispositivo, CSI | Infrastruttura governata dal CIR, con un EVSE monofase da 7,4 kW |
+| EVCS-EXAMPLE-B | Dispositivo, CSI | Infrastruttura governata dal CIR, con un EVSE monofase da 7,4 kW |
 | M1 | Misuratore intelligente 2G | Sorgente delle grandezze al punto di consegna, inoltrate al CIR tramite Chain 2 |
 | Utente finale | Persona | Titolare dell'adesione. Può sospendere la partecipazione dall'interfaccia del CIR, e `CSIDAGC1.Flmod.stVal` lo riporta al RO |
 
@@ -182,8 +182,8 @@ Postcondizioni:
 | 3 | Ottimizzazione e produzione delle serie di setpoint | EXECUTE | BSP-Intelligente | `Origin` con `usage: SET_POINT` | interno |
 | 4 | Emissione di una `FlexInstruction` per serie | CREATE | BSP-Intelligente verso connettore OCPP e RO | `FlexInstruction` | interno |
 | 5 | Restituzione dell'inviluppo fattibile | REPORT | BSP-Mercato verso DSO | `FlexOffer` | mercato |
-| A1 | Traduzione in profili di ricarica e invio, uno per EVSE | EXECUTE | Connettore OCPP verso EVCS-RUBIERA-A | `SetChargingProfileRequest` | OCPP |
-| A2 | Esito del profilo e misure di sessione | REPORT | EVCS-RUBIERA-A verso connettore OCPP | `SetChargingProfileResponse`, `TransactionEvent`, `MeterValues` | OCPP |
+| A1 | Traduzione in profili di ricarica e invio, uno per EVSE | EXECUTE | Connettore OCPP verso EVCS-EXAMPLE-A | `SetChargingProfileRequest` | OCPP |
+| A2 | Esito del profilo e misure di sessione | REPORT | EVCS-EXAMPLE-A verso connettore OCPP | `SetChargingProfileResponse`, `TransactionEvent`, `MeterValues` | OCPP |
 | B1 | Traduzione in comando di modulazione e invio | EXECUTE | RO verso CIR | `CSIDWMX2.WLimPctSpt.ctlVal` | CEI PAS 57-127 |
 | B2 | Riscontro con codice di causa | REPORT | CIR verso RO | ADU di Acknowledge | CEI PAS 57-127 |
 | B3 | Potenza massima della CSI al controllore di impianto | EXECUTE | CIR verso CSC | valore di potenza massima | CIR-CSC |
@@ -198,13 +198,13 @@ sospende, e per questo `supports_suspension` è un flag separato.
 
 | Risorsa | Assorbimento | Setpoint | Riduzione | Per EVSE | Inviluppo |
 |---|---|---|---|---|---|
-| EVCS-RUBIERA-A | 44,0 kW | 28,0 kW | 16,0 kW | 14,0 kW | [8,4; 44,0] |
-| EVCS-RUBIERA-B | 6,0 kW | 2,0 kW | 4,0 kW | 2,0 kW | [1,0; 6,0] |
+| EVCS-EXAMPLE-A | 44,0 kW | 28,0 kW | 16,0 kW | 14,0 kW | [8,4; 44,0] |
+| EVCS-EXAMPLE-B | 6,0 kW | 2,0 kW | 4,0 kW | 2,0 kW | [1,0; 6,0] |
 | Totale | 50,0 kW | 30,0 kW | 20,0 kW | | |
 
 Entrambi i setpoint cadono dentro il proprio inviluppo e sono multipli di `setpoint_step` 0,1 kW. Su
-`EVCS-RUBIERA-A` il limite per EVSE resta sopra il pavimento fisico di 4157 W, che vale 6 A trifase.
-Su `EVCS-RUBIERA-B` il setpoint di 2,0 kW resta sopra il pavimento fisico di 1380 W a 6 A monofase e
+`EVCS-EXAMPLE-A` il limite per EVSE resta sopra il pavimento fisico di 4157 W, che vale 6 A trifase.
+Su `EVCS-EXAMPLE-B` il setpoint di 2,0 kW resta sopra il pavimento fisico di 1380 W a 6 A monofase e
 sopra il valore minimo di 1,50 kW che la CEI 0-21 Allegato X (X.7.1.1.2) cita per il comando. Il
 pavimento dichiarato di 1,0 kW è quindi più basso della soglia comandabile: il rilievo 7 riporta la
 conseguenza.
@@ -213,14 +213,14 @@ conseguenza.
 
 Secondo la CEI 0-21 Allegato X (X.5), in caso di fallimento della comunicazione il CIR ritorna in
 modalità autonoma. Il fatto osservabile è un campione su `LD_CIR/LLN0.Loc.stVal` a false, che
-atterra sulla grandezza `control_mode_state` di `EVCS-RUBIERA-B`. Il vincolo da 2,0 kW cessa di
+atterra sulla grandezza `control_mode_state` di `EVCS-EXAMPLE-B`. Il vincolo da 2,0 kW cessa di
 applicarsi e la colonnina torna a modulare sui dati del misuratore al punto di consegna.
 
 L'istruzione in atto passa a `status: FAILED`, con `rejection_reason` che cita la serie. La
 conseguenza di mercato è un record di tipo `AvailabilityDeclaration` con `cause: ASSET_FAULT` e
 `affected_resources` che nomina la risorsa. 
 
-L'istruzione verso `EVCS-RUBIERA-A` non è toccata. La riduzione erogata scende da 20 kW a 16 kW
+L'istruzione verso `EVCS-EXAMPLE-A` non è toccata. La riduzione erogata scende da 20 kW a 16 kW
 dalle 18:41. Sull'ora la fornitura vale 16,0 kWh da A più 4,0 × 41/60 = 2,733 kWh da B, per un
 totale di 18,733 kWh contro i 20,000 kWh attesi. Lo scarto è 1,267 kWh, pari al 6,33 %, dentro il
 `settlement_tolerance_percent` di 10 fissato dal profilo.
@@ -263,8 +263,8 @@ totale di 18,733 kWh contro i 20,000 kWh attesi. Lo scarto è 1,267 kWh, pari al
 | `AvailabilityDeclaration` | assente | assente | assente |
 
 Secondo la CEI 0-21 Allegato X (X.4), è previsto un solo CIR per ciascun punto di interconnessione
-con la rete. Il CIR attesta quindi `POD-RUBIERA-B` e la risorsa di flessibilità resta
-`EVCS-RUBIERA-B`. La modulazione si applica alla stazione. La contabilizzazione si applica al POD,
+con la rete. Il CIR attesta quindi `POD-EXAMPLE-B` e la risorsa di flessibilità resta
+`EVCS-EXAMPLE-B`. La modulazione si applica alla stazione. La contabilizzazione si applica al POD,
 dove la serie idonea alla consuntivazione porta `authority: DSO`.
 
 ### 6.2 Slot di `FlexInstruction`
@@ -350,7 +350,7 @@ sono `s4ener:FlexRequest`, `s4ener:FlexOffer` e `s4ener:FlexibilityInstruction`.
 
 ## 7. Istanze (esempio svolto)
 
-L'ordine chiede 20 kW sulla finestra 2026-09-17 18:00-19:00. L'ottimizzatore attribuisce 16 kW a `EVCS-RUBIERA-A` e 4 kW a `EVCS-RUBIERA-B`. Gli identificativi seguono le convenzioni di `schema/uc_01_instance_graph.yaml`. La divisione fra i file è questa:
+L'ordine chiede 20 kW sulla finestra 2026-09-17 18:00-19:00. L'ottimizzatore attribuisce 16 kW a `EVCS-EXAMPLE-A` e 4 kW a `EVCS-EXAMPLE-B`. Gli identificativi seguono le convenzioni di `schema/uc_01_instance_graph.yaml`. La divisione fra i file è questa:
 *`use_cases/uc_01/uc_01_instance_graph.yaml` contiene la struttura a grafo, con topologia, inviluppi e serie di riscontro. Questi oggetti sono una configurazione già presente nel sistema e che rappresenta le risorse disponibili ed i loro collegamenti.
 *`use_cases/uc_01/uc_01_instance_actuation.yaml` contiene la struttura di mercato e le serie di setpoint, le quali vengono materializzate a seguito dell'effettivo evento di richiesta di flessibilità.
 
@@ -364,10 +364,10 @@ L'ordine chiede 20 kW sulla finestra 2026-09-17 18:00-19:00. L'ottimizzatore att
   },
   "@graph": [
     {
-      "@id": "flex:request/EDIS-2026-38/UVA-RUBIERA-02/1",
+      "@id": "flex:request/EDIS-2026-38/UVA-EXAMPLE-02/1",
       "@type": "s4ener:FlexRequest",
       "flex:external_id": "EDIS-ORD-2026-0917-01",
-      "flex:award": "flex:award/EDIS-2026-38/UVA-RUBIERA-02/DEFINITIVE",
+      "flex:award": "flex:award/EDIS-2026-38/UVA-EXAMPLE-02/DEFINITIVE",
       "flex:requested_power_kw": 20.0,
       "flex:need_direction": "IMPORT",
       "flex:power_type": "ACTIVE",
@@ -380,26 +380,26 @@ L'ordine chiede 20 kW sulla finestra 2026-09-17 18:00-19:00. L'ottimizzatore att
       "flex:eligible_at_request": true
     },
     {
-      "@id": "flex:offer/EDIS-2026-38/UVA-RUBIERA-02/1",
+      "@id": "flex:offer/EDIS-2026-38/UVA-EXAMPLE-02/1",
       "@type": "s4ener:FlexOffer",
       "flex:creation_time": "2026-09-17T17:45:30+02:00",
       "flex:recipient": "edis-flex-platform",
-      "flex:produced_by": "flex:node/UVA-RUBIERA-02",
-      "flex:relates_to_request": "flex:request/EDIS-2026-38/UVA-RUBIERA-02/1",
+      "flex:produced_by": "flex:node/UVA-EXAMPLE-02",
+      "flex:relates_to_request": "flex:request/EDIS-2026-38/UVA-EXAMPLE-02/1",
       "flex:includes": [
-        "flex:origin/EVCS-RUBIERA-A/power_limit/PLANNED",
-        "flex:origin/EVCS-RUBIERA-B/power_limit/PLANNED"
+        "flex:origin/EVCS-EXAMPLE-A/power_limit/PLANNED",
+        "flex:origin/EVCS-EXAMPLE-B/power_limit/PLANNED"
       ],
       "flex:effective_period_start": "2026-09-17T18:00:00+02:00",
       "flex:effective_period_end": "2026-09-17T19:00:00+02:00"
     },
     {
-      "@id": "flex:instruction/W38/EVCS-RUBIERA-A/1",
+      "@id": "flex:instruction/W38/EVCS-EXAMPLE-A/1",
       "@type": "s4ener:FlexibilityInstruction",
       "flex:external_id": "BSP-I-2026-0917-A1",
-      "flex:relates_to_offer": "flex:offer/EDIS-2026-38/UVA-RUBIERA-02/1",
+      "flex:relates_to_offer": "flex:offer/EDIS-2026-38/UVA-EXAMPLE-02/1",
       "flex:recipient": "ocpp-connector",
-      "flex:time_series": "flex:origin/EVCS-RUBIERA-A/power_limit/PLANNED",
+      "flex:time_series": "flex:origin/EVCS-EXAMPLE-A/power_limit/PLANNED",
       "flex:issued_at": "2026-09-17T17:46:00+02:00",
       "flex:execution_time": "2026-09-17T18:00:00+02:00",
       "flex:expires_at": "2026-09-17T19:00:00+02:00",
@@ -409,19 +409,19 @@ L'ordine chiede 20 kW sulla finestra 2026-09-17 18:00-19:00. L'ottimizzatore att
       "flex:abnormal_condition": false
     },
     {
-      "@id": "flex:instruction/W38/EVCS-RUBIERA-B/1",
+      "@id": "flex:instruction/W38/EVCS-EXAMPLE-B/1",
       "@type": "s4ener:FlexibilityInstruction",
       "flex:external_id": "BSP-I-2026-0917-B1",
-      "flex:relates_to_offer": "flex:offer/EDIS-2026-38/UVA-RUBIERA-02/1",
+      "flex:relates_to_offer": "flex:offer/EDIS-2026-38/UVA-EXAMPLE-02/1",
       "flex:recipient": "ro-maps",
-      "flex:time_series": "flex:origin/EVCS-RUBIERA-B/power_limit/PLANNED",
+      "flex:time_series": "flex:origin/EVCS-EXAMPLE-B/power_limit/PLANNED",
       "flex:issued_at": "2026-09-17T17:46:00+02:00",
       "flex:execution_time": "2026-09-17T18:00:00+02:00",
       "flex:expires_at": "2026-09-17T19:00:00+02:00",
       "flex:idempotency_key": "b3f1c2a4-6d2e-4a11-9f0c-2a7d5e91c001",
       "flex:status": "FAILED",
       "flex:acknowledged_at": "2026-09-17T17:46:02+02:00",
-      "flex:rejection_reason": "Attuazione interrotta alle 18:41: il CIR e' rientrato in modalita' autonoma per caduta del canale verso il RO. Serie di riferimento ev/rubiera-b/control_mode_state#v1.",
+      "flex:rejection_reason": "Attuazione interrotta alle 18:41: il CIR e' rientrato in modalita' autonoma per caduta del canale verso il RO. Serie di riferimento ev/esempio-b/control_mode_state#v1.",
       "flex:abnormal_condition": false
     }
   ]
@@ -441,14 +441,14 @@ L'istruzione non è direttamente collegata alla risorsa. Il percorso passa da `r
   },
   "@graph": [
     {
-      "@id": "flex:origin/EVCS-RUBIERA-A/power_limit/PLANNED",
+      "@id": "flex:origin/EVCS-EXAMPLE-A/power_limit/PLANNED",
       "@type": "s4ener:TimeSeries",
-      "flex:name": "Setpoint di limite di potenza EVCS-RUBIERA-A",
+      "flex:name": "Setpoint di limite di potenza EVCS-EXAMPLE-A",
       "flex:type": "PLANNED",
       "flex:usage": { "@id": "s4ener:SetPoint" },
-      "flex:property": "flex:prop/EVCS-RUBIERA-A/power_limit",
-      "flex:topic": "ev/rubiera-a/power_limit/setpoint",
-      "flex:series_key": "ev/rubiera-a/power_limit/setpoint#v1",
+      "flex:property": "flex:prop/EVCS-EXAMPLE-A/power_limit",
+      "flex:topic": "ev/esempio-a/power_limit/setpoint",
+      "flex:series_key": "ev/esempio-a/power_limit/setpoint#v1",
       "flex:source": "bsp-intelligente",
       "flex:producer": "flex-optimiser",
       "flex:authority": "BSP",
@@ -458,14 +458,14 @@ L'istruzione non è direttamente collegata alla risorsa. Il percorso passa da `r
       "flex:valid_to": "2026-09-17T19:00:00+02:00"
     },
     {
-      "@id": "flex:origin/EVCS-RUBIERA-B/power_limit/PLANNED",
+      "@id": "flex:origin/EVCS-EXAMPLE-B/power_limit/PLANNED",
       "@type": "s4ener:TimeSeries",
-      "flex:name": "Setpoint di limite di potenza EVCS-RUBIERA-B",
+      "flex:name": "Setpoint di limite di potenza EVCS-EXAMPLE-B",
       "flex:type": "PLANNED",
       "flex:usage": { "@id": "s4ener:SetPoint" },
-      "flex:property": "flex:prop/EVCS-RUBIERA-B/power_limit",
-      "flex:topic": "ev/rubiera-b/power_limit/setpoint",
-      "flex:series_key": "ev/rubiera-b/power_limit/setpoint#v1",
+      "flex:property": "flex:prop/EVCS-EXAMPLE-B/power_limit",
+      "flex:topic": "ev/esempio-b/power_limit/setpoint",
+      "flex:series_key": "ev/esempio-b/power_limit/setpoint#v1",
       "flex:source": "bsp-intelligente",
       "flex:producer": "flex-optimiser",
       "flex:authority": "BSP",
@@ -478,12 +478,12 @@ L'istruzione non è direttamente collegata alla risorsa. Il percorso passa da `r
 }
 ```
 
-La risoluzione temporale discende da `max_schedule_points`. `EVCS-RUBIERA-A` dichiara 24 punti
-ammessi, quindi la serie contiene quattro punti quartorari a 28,0 kW. `EVCS-RUBIERA-B` dichiara 1 punto
+La risoluzione temporale discende da `max_schedule_points`. `EVCS-EXAMPLE-A` dichiara 24 punti
+ammessi, quindi la serie contiene quattro punti quartorari a 28,0 kW. `EVCS-EXAMPLE-B` dichiara 1 punto
 ammesso, quindi la serie contiene un solo valore di 2,0 kW sull'intera ora. Questi valori risiedono sul
 database delle serie temporali, indirizzati da `Origin.topic`.
 
-### 7.3 Realizzazione OCPP per `EVCS-RUBIERA-A`
+### 7.3 Realizzazione OCPP per `EVCS-EXAMPLE-A`
 
 La stazione dichiara `control_granularity: EVSE`. Una `FlexInstruction` con relativa serie temporale di setpoint produce due messaggi di protocollo, uno per EVSE, con il tetto di stazione ripartito in parti uguali. Questa logica è applicata arbitrariamente a livello di connettore, potenzialmente può essere anche governata dal BSP-Intelligente e popolare due serie temporali, una per EVSE.
 
@@ -517,7 +517,7 @@ connettore effettua la relativa conversione. La realizzazione alternativa impone
 
 La risposta della stazione è `SetChargingProfileResponse` con `status` `Accepted` oppure `Rejected`.
 
-### 7.4 Realizzazione CEI PAS 57-127 per `EVCS-RUBIERA-B`
+### 7.4 Realizzazione CEI PAS 57-127 per `EVCS-EXAMPLE-B`
 
 Secondo la CEI PAS 57-127 (7.1), i messaggi applicativi sono codificati in JSON secondo la
 IETF RFC 8259 e racchiusi in sezioni CDATA XML, una per Application Data Unit, su XMPP. Secondo la
@@ -588,10 +588,10 @@ una potenza disponibile di 550 kW.
 Il ritorno OCPP porta le stesse grandezze della colonnina attraverso `MeterValues` e
 `TransactionEvent`. 
 
-Le due telemetrie finiscono sulle serie relative, già menzionate nel capitolo 6. I qualificatori distinguono la provenienza: `source` vale `ocpp-csms` per `EVCS-RUBIERA-A` e `cir-connector` per `EVCS-RUBIERA-B`, `temporal_resolution` vale `PT1M` sul canale OCPP e `PT20S`
+Le due telemetrie finiscono sulle serie relative, già menzionate nel capitolo 6. I qualificatori distinguono la provenienza: `source` vale `ocpp-csms` per `EVCS-EXAMPLE-A` e `cir-connector` per `EVCS-EXAMPLE-B`, `temporal_resolution` vale `PT1M` sul canale OCPP e `PT20S`
 sul canale CIR-RO. Entrambe portano `authority: BSP`.
 
-La serie idonea alla consuntivazione è distinta. È `flex:origin/POD-RUBIERA-B/active_power/ACTUAL_15MINUTES`, con `source: dso-metering-feed`, `authority: DSO` e risoluzione `PT15M`, agganciata al POD.
+La serie idonea alla consuntivazione è distinta. È `flex:origin/POD-EXAMPLE-B/active_power/ACTUAL_15MINUTES`, con `source: dso-metering-feed`, `authority: DSO` e risoluzione `PT15M`, agganciata al POD.
 
 ### 7.6 Caduta della comunicazione con il RO
 
@@ -616,18 +616,18 @@ Conseguenza di mercato registrata dal BSP.
 ```json
 {
   "@context": { "flex": "https://example.org/flexibility/" },
-  "@id": "flex:declaration/UVA-RUBIERA-02/W38/1",
+  "@id": "flex:declaration/UVA-EXAMPLE-02/W38/1",
   "@type": "flex:AvailabilityDeclaration",
-  "flex:bid": "flex:bid/EDIS-2026-38/UVA-RUBIERA-02/1",
-  "flex:award": "flex:award/EDIS-2026-38/UVA-RUBIERA-02/DEFINITIVE",
-  "flex:resource": "flex:node/UVA-RUBIERA-02",
+  "flex:bid": "flex:bid/EDIS-2026-38/UVA-EXAMPLE-02/1",
+  "flex:award": "flex:award/EDIS-2026-38/UVA-EXAMPLE-02/DEFINITIVE",
+  "flex:resource": "flex:node/UVA-EXAMPLE-02",
   "flex:available_capacity_kw": 174.0,
   "flex:cause": "ASSET_FAULT",
-  "flex:affected_resources": ["flex:asset/EVCS-RUBIERA-B"],
+  "flex:affected_resources": ["flex:asset/EVCS-EXAMPLE-B"],
   "flex:window_start": "2026-09-17T18:00:00+02:00",
   "flex:window_end": "2026-09-17T19:00:00+02:00",
   "flex:notified_to_dso_at": "2026-09-17T18:44:00+02:00",
-  "flex:notes": "Alle 18:41 il CIR di POD-RUBIERA-B e' rientrato in modalita' autonoma per caduta del canale verso il RO. Serie di riferimento: ev/rubiera-b/control_mode_state#v1.",
+  "flex:notes": "Alle 18:41 il CIR di POD-EXAMPLE-B e' rientrato in modalita' autonoma per caduta del canale verso il RO. Serie di riferimento: ev/esempio-b/control_mode_state#v1.",
   "flex:valid_from": "2026-09-17T18:41:00+02:00",
   "flex:recorded_at": "2026-09-17T18:43:00+02:00",
   "flex:recorded_by": "ro-maps"
@@ -689,7 +689,7 @@ Conseguenza di mercato registrata dal BSP.
 1. I nomi delle collezioni di primo livello usati in `uc_01_instance_actuation.yaml` per la corsia di mercato
    vanno confermati su `flexibility_dataset.linkml.yaml`, che non è fra i documenti disponibili.
 
-2. In `uc_01_instance_graph.yaml` la serie `flex:origin/EVCS-RUBIERA-B/session_power/ACTUAL_15MINUTES` porta
+2. In `uc_01_instance_graph.yaml` la serie `flex:origin/EVCS-EXAMPLE-B/session_power/ACTUAL_15MINUTES` porta
    `source: ems-gateway` e `temporal_resolution: PT1M`. Secondo la CEI PAS 57-127 (7.3.1), le misure
    cicliche del CIR arrivano ogni 20 secondi. La serie di `standby_state` della stessa risorsa porta
    già `source: cir-connector` e `PT20S`. Allineare sorgente, tipo e risoluzione.
@@ -711,14 +711,14 @@ Conseguenza di mercato registrata dal BSP.
 6. Le due coppie `(PLANNED, SET_POINT)` e `(ACTUAL, MAXIMUM)` vanno ammesse dalla regola SHACL su
    provenienza e ruolo della serie prima di eseguire il piano di validazione.
 
-7. La capacità di `EVCS-RUBIERA-B` dichiara `min_power: 1.0`, sotto il pavimento fisico di 1380 W a
+7. La capacità di `EVCS-EXAMPLE-B` dichiara `min_power: 1.0`, sotto il pavimento fisico di 1380 W a
    6 A monofase e sotto il valore minimo di 1,50 kW che la CEI 0-21 Allegato X (X.7.1.1.2) cita per
    il comando di potenza massima. L'intervallo dichiarabile è quindi più ampio di quello
    comandabile. Due modi per chiuderla: portare `min_power` a 1,5 e allineare la dichiarazione al
    comando, oppure tenere 1,0 e fissare a 1,5 kW un vincolo di emissione nel connettore. La seconda
    conserva il dato di targa dichiarato dal costruttore del CIR.
 
-8. La capacità di modulazione di `EVCS-RUBIERA-B` dichiara `response_time: PT20S`. La CEI 0-21
+8. La capacità di modulazione di `EVCS-EXAMPLE-B` dichiara `response_time: PT20S`. La CEI 0-21
    Allegato X (X.5.2) prescrive al CIR un tempo di reazione tarabile con default 1 secondo. Le due
    grandezze misurano cose diverse. Il tempo di risposta copre la catena fino alla variazione di
    assorbimento del veicolo. Il tempo di reazione copre la sola elaborazione del CIR. Documentare la
@@ -728,7 +728,7 @@ Conseguenza di mercato registrata dal BSP.
    con `system` pari all'identità del CSMS. Senza questo record la riconciliazione di un riscontro
    tardivo non è ricostruibile.
 
-10. La scheda sceglie la realizzazione per EVSE su `EVCS-RUBIERA-A`. La realizzazione con
+10. La scheda sceglie la realizzazione per EVSE su `EVCS-EXAMPLE-A`. La realizzazione con
     `evseId: 0` resta disponibile su OCPP 2.0 e successivi. Fissare la scelta per installazione,
     perché le due producono schedule compositi diversi in presenza di profili dell'operatore.
 

@@ -298,6 +298,8 @@ slots:
       kind: measure
       title: Coefficiente di Performance(COP)
       uom: NONE
+      minimum_value: 0
+      maximum_value: 1
   status:
     range: Property
     annotations:
@@ -318,6 +320,8 @@ slots:
       uom: KILOWATT
   nominal_cop:
     range: float
+    minimum_value: 0
+    maximum_value: 1
     annotations:
       kind: technical_data
       title: COP nominale

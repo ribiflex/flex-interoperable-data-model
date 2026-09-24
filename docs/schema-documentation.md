@@ -275,56 +275,56 @@ Una configurazione minima con una cabina primaria, un feeder, una UVA e una colo
 ```yaml
 # 1. Cabina primaria e perimetri di rete
 substations:
-  - id: flex:asset/CP-REGGIO-NORD
-    name: Cabina Primaria Reggio Emilia Nord
+  - id: flex:asset/CP-NORD
+    name: Cabina Primaria Nord
     creation_date: "2005-04-01T00:00:00+02:00"
-    code: CP-REGGIO-NORD
+    code: CP-NORD
 
 perimeters:
-  - id: flex:perimeter/CP-REGGIO-NORD
-    name: Cabina Primaria Reggio Emilia Nord
+  - id: flex:perimeter/CP-NORD
+    name: Cabina Primaria Nord
     creation_date: "2005-04-01T00:00:00+02:00"
     perimeter_type: PRIMARY_SUBSTATION
     dso_name: E-Distribuzione
-    substation: flex:asset/CP-REGGIO-NORD
-  - id: flex:perimeter/CP-REGGIO-NORD/F4
-    name: Cabina Primaria Reggio Emilia Nord - Feeder 4
+    substation: flex:asset/CP-NORD
+  - id: flex:perimeter/CP-NORD/F4
+    name: Cabina Primaria Nord - Feeder 4
     creation_date: "2005-04-01T00:00:00+02:00"
     perimeter_type: FEEDER
     dso_name: E-Distribuzione
-    parent_perimeter: flex:perimeter/CP-REGGIO-NORD
+    parent_perimeter: flex:perimeter/CP-NORD
 
 # 2. L'unita' di aggregazione (proiezione corrente della composizione)
 uvas:
-  - id: flex:node/UVA-RUBIERA-02
-    name: UVA Rubiera-02
+  - id: flex:node/UVA-EXAMPLE-02
+    name: UVA Esempio-02
     creation_date: "2026-02-10T00:00:00+01:00"
     aggregate_type: UVA
     qualification_status: QUALIFIED
     aggregates:
-      - flex:asset/EVCS-RUBIERA-A
+      - flex:asset/EVCS-EXAMPLE-A
 
 # 3. La risorsa flessibile, con EVSE e inviluppo di modulazione annidati
 evs:
-  - id: flex:asset/EVCS-RUBIERA-A
-    name: Colonnina AC OCPP Magazzino Rubiera
+  - id: flex:asset/EVCS-EXAMPLE-A
+    name: Colonnina AC OCPP Magazzino Esempio
     creation_date: "2025-04-01T00:00:00+02:00"
     nominal_power: 44
     evse_count: 2
     control_granularity: EVSE
     qualification_status: QUALIFIED
     aggregated_in:
-      - flex:node/UVA-RUBIERA-02
-    power_limit: flex:prop/EVCS-RUBIERA-A/power_limit      # riferimento per id
+      - flex:node/UVA-EXAMPLE-02
+    power_limit: flex:prop/EVCS-EXAMPLE-A/power_limit      # riferimento per id
     evses:
-      - id: flex:asset/EVCS-RUBIERA-A/EVSE-1
-        name: EVSE 1 Magazzino Rubiera
+      - id: flex:asset/EVCS-EXAMPLE-A/EVSE-1
+        name: EVSE 1 Magazzino Esempio
         creation_date: "2025-04-01T00:00:00+02:00"
         evse_number: 1
         current_type: AC_3_PHASE
         max_power: 22.0
     capabilities:
-      - id: flex:cap/EVCS-RUBIERA-A/ACTIVE-IMPORT
+      - id: flex:cap/EVCS-EXAMPLE-A/ACTIVE-IMPORT
         name: Riduzione della potenza di ricarica per EVSE
         power_type: ACTIVE
         direction: IMPORT
@@ -334,25 +334,25 @@ evs:
         setpoint_step: 0.1
         min_command_interval: PT30S
         max_schedule_points: 24
-        resource: flex:asset/EVCS-RUBIERA-A
+        resource: flex:asset/EVCS-EXAMPLE-A
 
 # 4. La grandezza e la sua serie
 properties:
-  - id: flex:prop/EVCS-RUBIERA-A/power_limit
-    name: Limite di potenza in vigore EVCS-RUBIERA-A
+  - id: flex:prop/EVCS-EXAMPLE-A/power_limit
+    name: Limite di potenza in vigore EVCS-EXAMPLE-A
     uom: KILOWATT
     origins:
-      - flex:origin/EVCS-RUBIERA-A/power_limit/ACTUAL
+      - flex:origin/EVCS-EXAMPLE-A/power_limit/ACTUAL
 
 origins:
-  - id: flex:origin/EVCS-RUBIERA-A/power_limit/ACTUAL
-    name: Limite di potenza applicato EVCS-RUBIERA-A
+  - id: flex:origin/EVCS-EXAMPLE-A/power_limit/ACTUAL
+    name: Limite di potenza applicato EVCS-EXAMPLE-A
     type: ACTUAL
     usage: MAXIMUM
-    topic: ev/rubiera-a/power_limit
-    series_key: ev/rubiera-a/power_limit#v1
+    topic: ev/esempio-a/power_limit
+    series_key: ev/esempio-a/power_limit#v1
     version: 1
-    property: flex:prop/EVCS-RUBIERA-A/power_limit
+    property: flex:prop/EVCS-EXAMPLE-A/power_limit
     source: ocpp-connector
     authority: BSP
     temporal_resolution: PT1M
@@ -373,20 +373,20 @@ market_profiles:
         market_profile: flex:profile/EDIS-2026-B
 
 enrollments:
-  - id: flex:enrollment/EVCS-RUBIERA-A/1
-    resource: flex:asset/EVCS-RUBIERA-A
+  - id: flex:enrollment/EVCS-EXAMPLE-A/1
+    resource: flex:asset/EVCS-EXAMPLE-A
     enrollment_status: QUALIFIED
     market_profile: flex:profile/EDIS-2026-B
-    perimeter: flex:perimeter/CP-REGGIO-NORD/F4
+    perimeter: flex:perimeter/CP-NORD/F4
     enabled_quantity_kw: 44.0
     valid_from: "2026-07-01T00:00:00+02:00"
     recorded_at: "2026-06-25T09:00:00+02:00"
     recorded_by: dso-gateway
 
 memberships:
-  - id: flex:membership/UVA-RUBIERA-02/EVCS-RUBIERA-A
-    aggregate: flex:node/UVA-RUBIERA-02
-    resource: flex:asset/EVCS-RUBIERA-A
+  - id: flex:membership/UVA-EXAMPLE-02/EVCS-EXAMPLE-A
+    aggregate: flex:node/UVA-EXAMPLE-02
+    resource: flex:asset/EVCS-EXAMPLE-A
     enabled_quantity_contribution: 44.0
     valid_from: "2026-07-01T00:00:00+02:00"
     recorded_at: "2026-06-25T09:25:00+02:00"

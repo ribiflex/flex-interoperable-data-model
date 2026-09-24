@@ -4,16 +4,16 @@
 #
 # Le due infrastrutture di ricarica:
 #
-#   EVCS-RUBIERA-A   OCPP     2 EVSE trifase da 22 kW, stazione 44 kW
+#   EVCS-EXAMPLE-A   OCPP     2 EVSE trifase da 22 kW, stazione 44 kW
 #                             setpoint ammesso in [8,4; 44,0], 24 punti
-#   EVCS-RUBIERA-B   CIR-RO   1 EVSE monofase da 7,4 kW
+#   EVCS-EXAMPLE-B   CIR-RO   1 EVSE monofase da 7,4 kW
 #                             setpoint ammesso in [1,0; 6,0], 1 punto
 #
 # Un solo ordine: 20 kW di riduzione sulla finestra 2026-09-17 18:00-19:00.
 # La ripartizione e' prodotta dall'ottimizzatore ed entra qui come dato:
 #
-#   EVCS-RUBIERA-A   44,0 -> 28,0 kW   riduzione 16,0 kW   (14,0 kW per EVSE)
-#   EVCS-RUBIERA-B    6,0 ->  2,0 kW   riduzione  4,0 kW
+#   EVCS-EXAMPLE-A   44,0 -> 28,0 kW   riduzione 16,0 kW   (14,0 kW per EVSE)
+#   EVCS-EXAMPLE-B    6,0 ->  2,0 kW   riduzione  4,0 kW
 #                                      -------------------
 #                                      totale    20,0 kW
 #
@@ -21,8 +21,8 @@
 #   FlexCompetition -> FlexBallot -> FlexBid -> BidAward
 #     -> FlexNomination
 #     -> FlexRequest -> FlexOffer
-#          -> FlexInstruction EVCS-RUBIERA-A/1   (canale OCPP)
-#          -> FlexInstruction EVCS-RUBIERA-B/1   (canale CIR-RO)
+#          -> FlexInstruction EVCS-EXAMPLE-A/1   (canale OCPP)
+#          -> FlexInstruction EVCS-EXAMPLE-B/1   (canale CIR-RO)
 #     -> AvailabilityDeclaration (caduta del canale RO alle 18:41)
 #
 # Punti di modellazione:
@@ -58,23 +58,23 @@
 
 # ---- Grandezze di nomina ---------------------------------------------------
 properties:
-  - id: flex:prop/UVA-RUBIERA-02/nominated_power
-    name: Potenza nominata UVA Rubiera-02
+  - id: flex:prop/UVA-EXAMPLE-02/nominated_power
+    name: Potenza nominata UVA Esempio-02
     uom: KILOWATT
     origins:
-      - flex:origin/UVA-RUBIERA-02/nominated_power/W38
+      - flex:origin/UVA-EXAMPLE-02/nominated_power/W38
 
 # ---- Serie -----------------------------------------------------------------
 origins:
   # -- Setpoint di limite di potenza -----------------------------------------
-  # Quattro punti quartorari a 28,0 kW: EVCS-RUBIERA-A ammette 24 punti, quindi
+  # Quattro punti quartorari a 28,0 kW: EVCS-EXAMPLE-A ammette 24 punti, quindi
   # la finestra oraria puo' essere descritta a passo di quarto d'ora.
-  - id: flex:origin/EVCS-RUBIERA-A/power_limit/PLANNED
-    name: Setpoint di limite di potenza EVCS-RUBIERA-A
+  - id: flex:origin/EVCS-EXAMPLE-A/power_limit/PLANNED
+    name: Setpoint di limite di potenza EVCS-EXAMPLE-A
     type: PLANNED
-    topic: ev/rubiera-a/power_limit/setpoint
-    series_key: ev/rubiera-a/power_limit/setpoint#v1
-    property: flex:prop/EVCS-RUBIERA-A/power_limit
+    topic: ev/esempio-a/power_limit/setpoint
+    series_key: ev/esempio-a/power_limit/setpoint#v1
+    property: flex:prop/EVCS-EXAMPLE-A/power_limit
     source: bsp-intelligente
     usage: SET_POINT
     version: 1
@@ -84,14 +84,14 @@ origins:
     valid_from: "2026-09-17T18:00:00+02:00"
     valid_to: "2026-09-17T19:00:00+02:00"
 
-  # Un solo punto a 2,0 kW sull'ora: EVCS-RUBIERA-B ammette 1 punto, quindi il
+  # Un solo punto a 2,0 kW sull'ora: EVCS-EXAMPLE-B ammette 1 punto, quindi il
   # profilo degenera in un valore unico.
-  - id: flex:origin/EVCS-RUBIERA-B/power_limit/PLANNED
-    name: Setpoint di limite di potenza EVCS-RUBIERA-B
+  - id: flex:origin/EVCS-EXAMPLE-B/power_limit/PLANNED
+    name: Setpoint di limite di potenza EVCS-EXAMPLE-B
     type: PLANNED
-    topic: ev/rubiera-b/power_limit/setpoint
-    series_key: ev/rubiera-b/power_limit/setpoint#v1
-    property: flex:prop/EVCS-RUBIERA-B/power_limit
+    topic: ev/esempio-b/power_limit/setpoint
+    series_key: ev/esempio-b/power_limit/setpoint#v1
+    property: flex:prop/EVCS-EXAMPLE-B/power_limit
     source: bsp-intelligente
     usage: SET_POINT
     version: 1
@@ -102,12 +102,12 @@ origins:
     valid_to: "2026-09-17T19:00:00+02:00"
 
   # -- Nomina e baseline della finestra --------------------------------------
-  - id: flex:origin/UVA-RUBIERA-02/nominated_power/W38
-    name: Potenza nominata UVA Rubiera-02 settimana 38
+  - id: flex:origin/UVA-EXAMPLE-02/nominated_power/W38
+    name: Potenza nominata UVA Esempio-02 settimana 38
     type: PLANNED
-    topic: uva/rubiera-02/nominated_power
-    series_key: uva/rubiera-02/nominated_power#v1
-    property: flex:prop/UVA-RUBIERA-02/nominated_power
+    topic: uva/esempio-02/nominated_power
+    series_key: uva/esempio-02/nominated_power#v1
+    property: flex:prop/UVA-EXAMPLE-02/nominated_power
     source: bsp-mercato
     usage: NOMINATED
     version: 1
@@ -117,12 +117,12 @@ origins:
     valid_from: "2026-09-17T18:00:00+02:00"
     valid_to: "2026-09-17T19:00:00+02:00"
 
-  - id: flex:origin/UVA-RUBIERA-02/baseline_power/BASELINE-W38
-    name: Baseline dichiarata UVA Rubiera-02 settimana 38
+  - id: flex:origin/UVA-EXAMPLE-02/baseline_power/BASELINE-W38
+    name: Baseline dichiarata UVA Esempio-02 settimana 38
     type: BASELINE
-    topic: uva/rubiera-02/baseline_power
-    series_key: uva/rubiera-02/baseline_power#v3
-    property: flex:prop/UVA-RUBIERA-02/baseline_power
+    topic: uva/esempio-02/baseline_power
+    series_key: uva/esempio-02/baseline_power#v3
+    property: flex:prop/UVA-EXAMPLE-02/baseline_power
     source: baseline-engine
     usage: BASELINE
     baseline_method: BSP_DECLARED
@@ -135,42 +135,42 @@ origins:
 
 # ---- Competizione, ballot, bid, esito --------------------------------------
 competitions:
-  - id: flex:competition/EDIS-2026-38/CP-REGGIO-NORD-F4
+  - id: flex:competition/EDIS-2026-38/CP-NORD-F4
     name: Servizio locale di flessibilita' - Feeder 4 - settimana 38
     external_id: EDIS-CMP-2026-38-F4
     dso_name: E-Distribuzione
     market_type: AVAILABILITY_AND_UTILISATION
     need_direction: IMPORT
-    perimeter: flex:perimeter/CP-REGGIO-NORD/F4
+    perimeter: flex:perimeter/CP-NORD/F4
     requested_quantity_kw: 300.0
     window_start: "2026-09-14T00:00:00+02:00"
     window_end: "2026-09-21T00:00:00+02:00"
     availability_price_eur: 0.020
     utilisation_price_eur: 0.230
     ballots:
-      - flex:ballot/EDIS-2026-38/CP-REGGIO-NORD-F4/1
+      - flex:ballot/EDIS-2026-38/CP-NORD-F4/1
 
 ballots:
-  - id: flex:ballot/EDIS-2026-38/CP-REGGIO-NORD-F4/1
+  - id: flex:ballot/EDIS-2026-38/CP-NORD-F4/1
     name: Sessione di raccolta settimana 38
     external_id: EDIS-BAL-2026-38-F4-1
-    competition: flex:competition/EDIS-2026-38/CP-REGGIO-NORD-F4
+    competition: flex:competition/EDIS-2026-38/CP-NORD-F4
     submission_deadline: "2026-09-11T12:00:00+02:00"
     flex_assets:
-      - flex:node/UVA-RUBIERA-02
+      - flex:node/UVA-EXAMPLE-02
     bids:
-      - flex:bid/EDIS-2026-38/UVA-RUBIERA-02/1
+      - flex:bid/EDIS-2026-38/UVA-EXAMPLE-02/1
 
 # L'unita' che partecipa e' l'UVA. La soglia di partecipazione del profilo
 # (50 kW su ACTIVE-IMPORT) si confronta con la ModulationCapability della
 # risorsa che offre: l'UVA dichiara max_power 460,0 kW e la supera. Le singole
 # EVCS restano abilitate come membri e non offrono in proprio.
 bids:
-  - id: flex:bid/EDIS-2026-38/UVA-RUBIERA-02/1
+  - id: flex:bid/EDIS-2026-38/UVA-EXAMPLE-02/1
     external_id: BSP-BID-2026-38-01
-    ballot: flex:ballot/EDIS-2026-38/CP-REGGIO-NORD-F4/1
-    resource: flex:node/UVA-RUBIERA-02
-    enrollment: flex:enrollment/UVA-RUBIERA-02/1
+    ballot: flex:ballot/EDIS-2026-38/CP-NORD-F4/1
+    resource: flex:node/UVA-EXAMPLE-02
+    enrollment: flex:enrollment/UVA-EXAMPLE-02/1
     offered_capacity: 200.0
     status: ACCEPTED
     submitted_at: "2026-09-11T09:30:00+02:00"
@@ -180,33 +180,33 @@ bids:
     availability_price_eur: 0.018
     utilisation_price_eur: 0.210
     awards:
-      - flex:award/EDIS-2026-38/UVA-RUBIERA-02/DEFINITIVE
+      - flex:award/EDIS-2026-38/UVA-EXAMPLE-02/DEFINITIVE
     availability_declarations:
-      - flex:declaration/UVA-RUBIERA-02/W38/1
+      - flex:declaration/UVA-EXAMPLE-02/W38/1
 
 awards:
-  - id: flex:award/EDIS-2026-38/UVA-RUBIERA-02/DEFINITIVE
+  - id: flex:award/EDIS-2026-38/UVA-EXAMPLE-02/DEFINITIVE
     external_id: EDIS-AWD-2026-38-01
-    bid: flex:bid/EDIS-2026-38/UVA-RUBIERA-02/1
-    resource: flex:node/UVA-RUBIERA-02
+    bid: flex:bid/EDIS-2026-38/UVA-EXAMPLE-02/1
+    resource: flex:node/UVA-EXAMPLE-02
     stage: DEFINITIVE
     awarded_capacity: 180.0
     awarded_availability_price_eur: 0.018
     awarded_utilisation_price_eur: 0.210
     requests:
-      - flex:request/EDIS-2026-38/UVA-RUBIERA-02/1
+      - flex:request/EDIS-2026-38/UVA-EXAMPLE-02/1
     valid_from: "2026-09-12T00:00:00+02:00"
     recorded_at: "2026-09-12T08:15:00+02:00"
     recorded_by: dso-gateway
 
 # ---- Nomina della disponibilita' -------------------------------------------
 nominations:
-  - id: flex:nomination/UVA-RUBIERA-02/W38/1
+  - id: flex:nomination/UVA-EXAMPLE-02/W38/1
     external_id: BSP-NOM-2026-38-01
-    resource: flex:node/UVA-RUBIERA-02
+    resource: flex:node/UVA-EXAMPLE-02
     market_profile: flex:profile/EDIS-2026-B
-    nominated_power: flex:origin/UVA-RUBIERA-02/nominated_power/W38
-    declared_baseline: flex:origin/UVA-RUBIERA-02/baseline_power/BASELINE-W38
+    nominated_power: flex:origin/UVA-EXAMPLE-02/nominated_power/W38
+    declared_baseline: flex:origin/UVA-EXAMPLE-02/baseline_power/BASELINE-W38
     status: CONFIRMED
     submitted_at: "2026-09-17T05:30:00+02:00"
     receipt_confirmed_at: "2026-09-17T05:31:20+02:00"
@@ -218,9 +218,9 @@ nominations:
 
 # ---- Ordine di fornitura ---------------------------------------------------
 requests:
-  - id: flex:request/EDIS-2026-38/UVA-RUBIERA-02/1
+  - id: flex:request/EDIS-2026-38/UVA-EXAMPLE-02/1
     external_id: EDIS-ORD-2026-0917-01
-    award: flex:award/EDIS-2026-38/UVA-RUBIERA-02/DEFINITIVE
+    award: flex:award/EDIS-2026-38/UVA-EXAMPLE-02/DEFINITIVE
     requested_power_kw: 20.0
     need_direction: IMPORT
     power_type: ACTIVE
@@ -240,15 +240,15 @@ requests:
 # ---- Offerta di dispacciamento ---------------------------------------------
 # `includes` e' multivalore: una serie di setpoint per risorsa attuata.
 offers:
-  - id: flex:offer/EDIS-2026-38/UVA-RUBIERA-02/1
+  - id: flex:offer/EDIS-2026-38/UVA-EXAMPLE-02/1
     external_id: BSP-OFF-2026-0917-01
     creation_time: "2026-09-17T17:45:30+02:00"
     recipient: edis-flex-platform
-    produced_by: flex:node/UVA-RUBIERA-02
-    relates_to_request: flex:request/EDIS-2026-38/UVA-RUBIERA-02/1
+    produced_by: flex:node/UVA-EXAMPLE-02
+    relates_to_request: flex:request/EDIS-2026-38/UVA-EXAMPLE-02/1
     includes:
-      - flex:origin/EVCS-RUBIERA-A/power_limit/PLANNED
-      - flex:origin/EVCS-RUBIERA-B/power_limit/PLANNED
+      - flex:origin/EVCS-EXAMPLE-A/power_limit/PLANNED
+      - flex:origin/EVCS-EXAMPLE-B/power_limit/PLANNED
     effective_period_start: "2026-09-17T18:00:00+02:00"
     effective_period_end: "2026-09-17T19:00:00+02:00"
 
@@ -257,11 +257,11 @@ instructions:
   # Canale OCPP. Tetto di stazione 28,0 kW, ripartito in 14,0 kW per EVSE su
   # due SetChargingProfile: una istruzione di modello, due messaggi di
   # protocollo.
-  - id: flex:instruction/W38/EVCS-RUBIERA-A/1
+  - id: flex:instruction/W38/EVCS-EXAMPLE-A/1
     external_id: BSP-I-2026-0917-A1
-    relates_to_offer: flex:offer/EDIS-2026-38/UVA-RUBIERA-02/1
+    relates_to_offer: flex:offer/EDIS-2026-38/UVA-EXAMPLE-02/1
     recipient: ocpp-connector
-    time_series: flex:origin/EVCS-RUBIERA-A/power_limit/PLANNED
+    time_series: flex:origin/EVCS-EXAMPLE-A/power_limit/PLANNED
     issued_at: "2026-09-17T17:46:00+02:00"
     execution_time: "2026-09-17T18:00:00+02:00"
     expires_at: "2026-09-17T19:00:00+02:00"
@@ -274,11 +274,11 @@ instructions:
   # LD_CIR/CSIDWMX2.WLimPctSpt.ctlVal. `idempotency_key` e' l'UUID del comando,
   # che la CEI PAS 57-127 (7.3.5) prescrive invariato nell'Acknowledge.
   # Attuazione interrotta alle 18:41 dal rientro del CIR in modalita' autonoma.
-  - id: flex:instruction/W38/EVCS-RUBIERA-B/1
+  - id: flex:instruction/W38/EVCS-EXAMPLE-B/1
     external_id: BSP-I-2026-0917-B1
-    relates_to_offer: flex:offer/EDIS-2026-38/UVA-RUBIERA-02/1
+    relates_to_offer: flex:offer/EDIS-2026-38/UVA-EXAMPLE-02/1
     recipient: ro-maps
-    time_series: flex:origin/EVCS-RUBIERA-B/power_limit/PLANNED
+    time_series: flex:origin/EVCS-EXAMPLE-B/power_limit/PLANNED
     issued_at: "2026-09-17T17:46:00+02:00"
     execution_time: "2026-09-17T18:00:00+02:00"
     expires_at: "2026-09-17T19:00:00+02:00"
@@ -288,31 +288,31 @@ instructions:
     rejection_reason: >-
       Attuazione interrotta alle 18:41: il CIR e' rientrato in modalita'
       autonoma per caduta del canale verso il RO. Serie di riferimento
-      ev/rubiera-b/control_mode_state#v1.
+      ev/esempio-b/control_mode_state#v1.
     abnormal_condition: false
 
 # ---- Variazione della disponibilita' dichiarata dal BSP --------------------
 # 180,0 kW aggiudicati meno i 6,0 kW di contributo abilitato di
-# EVCS-RUBIERA-B, che dalle 18:41 non e' piu' comandabile.
+# EVCS-EXAMPLE-B, che dalle 18:41 non e' piu' comandabile.
 declarations:
-  - id: flex:declaration/UVA-RUBIERA-02/W38/1
+  - id: flex:declaration/UVA-EXAMPLE-02/W38/1
     external_id: BSP-DEC-2026-0917-01
-    bid: flex:bid/EDIS-2026-38/UVA-RUBIERA-02/1
-    award: flex:award/EDIS-2026-38/UVA-RUBIERA-02/DEFINITIVE
-    resource: flex:node/UVA-RUBIERA-02
+    bid: flex:bid/EDIS-2026-38/UVA-EXAMPLE-02/1
+    award: flex:award/EDIS-2026-38/UVA-EXAMPLE-02/DEFINITIVE
+    resource: flex:node/UVA-EXAMPLE-02
     available_capacity_kw: 174.0
     cause: ASSET_FAULT
     affected_resources:
-      - flex:asset/EVCS-RUBIERA-B
+      - flex:asset/EVCS-EXAMPLE-B
     window_start: "2026-09-17T18:00:00+02:00"
     window_end: "2026-09-17T19:00:00+02:00"
     notified_to_dso_at: "2026-09-17T18:44:00+02:00"
     dso_acknowledged_at: "2026-09-17T18:45:30+02:00"
     notes: >-
-      Alle 18:41 il CIR di POD-RUBIERA-B e' rientrato in modalita' autonoma per
+      Alle 18:41 il CIR di POD-EXAMPLE-B e' rientrato in modalita' autonoma per
       caduta del canale verso il RO. Il vincolo da 2,0 kW cessa di applicarsi e
       i 4,0 kW attribuiti alla risorsa in questo ordine non sono piu'
-      erogabili. Serie di riferimento ev/rubiera-b/control_mode_state#v1.
+      erogabili. Serie di riferimento ev/esempio-b/control_mode_state#v1.
     valid_from: "2026-09-17T18:41:00+02:00"
     recorded_at: "2026-09-17T18:43:00+02:00"
     recorded_by: ro-maps
