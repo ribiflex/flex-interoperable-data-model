@@ -333,7 +333,7 @@ Le misure presenti nei messaggi scambiati dal protocollo OCPP sono qui riportati
 
 ### 6.4 Resa RDF
 
-`use_cases/uc_01/uc_01_instance_onto.ttl` fissa `flex:` su `https://example.org/flexibility/`, `s4ener:` su
+`use_cases/uc_01/uc_01_instance_onto.ttl` fissa `flex:` su `https://ribiflex.eu/ns_flexibility/`, `s4ener:` su
 `https://saref.etsi.org/saref4ener/` e `saref:` su `https://saref.etsi.org/core/`. Le istanze
 dichiarano il solo tipo foglia, quindi l'appartenenza a `flex:FlexInterface` e a `saref:Device` va
 derivata per inferenza RDFS e la verifica SHACL richiede il grafo di ontologia come grafo di
@@ -359,7 +359,7 @@ L'ordine chiede 20 kW sulla finestra 2026-09-17 18:00-19:00. L'ottimizzatore att
 ```json
 {
   "@context": {
-    "flex": "https://example.org/flexibility/",
+    "flex": "https://ribiflex.eu/ns_flexibility/",
     "s4ener": "https://saref.etsi.org/saref4ener/"
   },
   "@graph": [
@@ -436,7 +436,7 @@ L'istruzione non è direttamente collegata alla risorsa. Il percorso passa da `r
 ```json
 {
   "@context": {
-    "flex": "https://example.org/flexibility/",
+    "flex": "https://ribiflex.eu/ns_flexibility/",
     "s4ener": "https://saref.etsi.org/saref4ener/"
   },
   "@graph": [
@@ -615,7 +615,7 @@ Conseguenza di mercato registrata dal BSP.
 
 ```json
 {
-  "@context": { "flex": "https://example.org/flexibility/" },
+  "@context": { "flex": "https://ribiflex.eu/ns_flexibility/" },
   "@id": "flex:declaration/UVA-EXAMPLE-02/W38/1",
   "@type": "flex:AvailabilityDeclaration",
   "flex:bid": "flex:bid/EDIS-2026-38/UVA-EXAMPLE-02/1",

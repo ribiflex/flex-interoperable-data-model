@@ -21,11 +21,11 @@ Il file segue l'ordine canonico di uno schema LinkML.
 
 | Chiave | Valore / uso |
 |---|---|
-| `id` | `https://example.org/flexibility`, base URI dello schema. |
+| `id` | `https://ribiflex.eu/ns_flexibility/`, base URI dello schema. |
 | `name` | `flexibility-schema`. |
 | `description` | Testo esteso con la regola fondante, i cinque livelli e le convenzioni. Da leggere per intero prima di modificare lo schema. |
-| `prefixes` | `linkml`, `flex` (namespace proprio), `brainwatt` (schema EMS di provenienza), `brick`, `s4bldg`, `s4ener`, `saref`, `om`, `foaf`, `time`, `xsd`. |
-| `default_prefix` | `flex`: ogni classe o slot senza `class_uri`/`slot_uri` esplicito ricade in `https://example.org/flexibility/`. |
+| `prefixes` | `linkml`, `flex` (namespace proprio), `brick`, `s4bldg`, `s4ener`, `saref`, `om`, `foaf`, `time`, `xsd`. |
+| `default_prefix` | `flex`: ogni classe o slot senza `class_uri`/`slot_uri` esplicito ricade in `https://ribiflex.eu/ns_flexibility/`. |
 | `imports` | `linkml:types` soltanto. Lo schema EMS non è importato: la continuità è dichiarata per mapping. |
 | `default_range` | `string`. |
 
@@ -78,7 +78,7 @@ Ottanta classi, di cui 50 concrete. Sono raggruppate nel file da commenti a band
 | `abstract` | Interfacce e mixin: non istanziabili, non compaiono nel contenitore. |
 | `is_a` / `mixins` | Eredità singola e composizione. Le classi concrete elencano i mixin per esteso (es. `FlexUva: [Asset, Aggregate, FlexInterface]`) perché LinkML non propaga i mixin di un mixin. |
 | `class_uri` | URI RDF della classe. Le classi con controparte SAREF la riusano (`Property` è `saref:Property`, `Origin` è `s4ener:TimeSeries`, `Asset` è `saref:Device`, `FlexRequest`, `FlexOffer`, `FlexInstruction` sono le omonime `s4ener:`); tutte le altre restano nello spazio `flex:`. |
-| `exact_mappings`, `close_mappings`, `related_mappings`, `narrow_mappings`, `broad_mappings` | Allineamento a SAREF/SAREF4ENER e allo schema EMS (`brainwatt:`) senza condividere il `class_uri`. |
+| `exact_mappings`, `close_mappings`, `related_mappings`, `narrow_mappings`, `broad_mappings` | Allineamento a SAREF/SAREF4ENER senza condividere il `class_uri`. |
 | `slots` | Slot globali usati dalla classe. |
 | `attributes` | Slot propri della classe, con `range`, `required`, `multivalued`, `inlined_as_list`. |
 | `slot_usage` | Restrizioni locali su slot ereditati (es. `derived_from: required: true` sugli aggregati tipizzati). |
@@ -214,7 +214,7 @@ Tutto il resto è per riferimento (solo `id`), incluse le misure (`session_power
 
 ### 5.3 Convenzione degli identificatori
 
-Gli `id` sono CURIE nel prefisso `flex:`; in RDF si espandono in `https://example.org/flexibility/...`. Convenzione osservata in UC-01:
+Gli `id` sono CURIE nel prefisso `flex:`; in RDF si espandono in `https://ribiflex.eu/ns_flexibility/...`. Convenzione osservata in UC-01:
 
 | Prefisso di `id` | Classe |
 |---|---|

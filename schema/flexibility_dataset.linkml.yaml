@@ -1,4 +1,4 @@
-id: https://example.org/flexibility/dataset
+id: https://ribiflex.eu/ns_flexibility/dataset
 name: flexibility-dataset
 title: Flexibility dataset container
 description: |-
@@ -29,9 +29,8 @@ description: |-
 # nell'RDF emesso da linkml-convert.
 prefixes:
   linkml: https://w3id.org/linkml/
-  flex: https://example.org/flexibility/
-  brainwatt: https://example.org/brainwatt/
-  brick: https://example.org/brick
+  flex: https://ribiflex.eu/ns_flexibility/
+  brick: https://ontology.brickschema.org/#
   s4bldg: https://saref.etsi.org/saref4bldg/
   s4ener: https://saref.etsi.org/saref4ener/
   saref: https://saref.etsi.org/core/

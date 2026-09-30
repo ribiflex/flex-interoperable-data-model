@@ -1,4 +1,4 @@
-id: https://example.org/flexibility
+id: https://ribiflex.eu/ns_flexibility/
 name: flexibility-schema
 description: |-
   Metamodello del dominio Flessibilita' (Flexibility Data Model).
@@ -23,11 +23,11 @@ description: |-
   CompressedAirPlant, Compressor, MultipurposePump) conservano il nome semplice
   e NON implementano FlexInterface.
   Abilitare una nuova tecnologia = aggiungere una classe Flex*.
-  La continuita' ontologica con lo schema EMS e' dichiarata per mapping
-  (`broad_mappings: [brainwatt:Photovoltaic]` su FlexPv, ...) e non riusando il
-  class_uri EMS: shaclgen indicizza le node shape sul class_uri ed emette
-  `sh:closed true`, quindi un tipo Flex* con il class_uri EMS applicherebbe i
-  vincoli di flessibilita' a ogni istanza EMS semplice appena i due grafi
+  L'allineamento ai vocabolari esterni e' dichiarato per mapping
+  (`broad_mappings: [s4ener:Device]` su FlexPv, ...) e non riusando il
+  class_uri esterno: shaclgen indicizza le node shape sul class_uri ed emette
+  `sh:closed true`, quindi un tipo Flex* con un class_uri esterno applicherebbe
+  i vincoli di flessibilita' a ogni istanza di quella classe appena i grafi
   vengono fusi.
 
   Cinque livelli, deliberatamente distinti:
@@ -98,9 +98,8 @@ description: |-
 
 prefixes:
   linkml: https://w3id.org/linkml/
-  flex: https://example.org/flexibility/
-  brainwatt: https://example.org/brainwatt/
-  brick: https://example.org/brick
+  flex: https://ribiflex.eu/ns_flexibility/
+  brick: https://ontology.brickschema.org/#
   s4bldg: https://saref.etsi.org/saref4bldg/
   s4ener: https://saref.etsi.org/saref4ener/
   saref: https://saref.etsi.org/core/
@@ -172,7 +171,7 @@ types:
 # Global slots (solo quelli davvero condivisi; il resto sono attributes)
 #
 # I blocchi "shared measures" e "shared technical data" sono la ridichiarazione
-# standalone dei global slot di brainwatt_schema.linkml.yaml.
+# standalone dei global slot dello schema EMS.
 # ---------------------------------------------------------------------------
 
 slots:
@@ -2938,7 +2937,6 @@ classes:
     # commodity (saref:Electricity), quindi l'allineamento e' un broad_mapping a
     # s4ener:Device, non un class_uri.
     broad_mappings:
-      - brainwatt:Photovoltaic
       - s4ener:Device
     mixins:
       - Asset
@@ -2987,7 +2985,6 @@ classes:
       - s4ener:EnergyProducer
       - s4ener:Electricity
     broad_mappings:
-      - brainwatt:POD
       - s4ener:Device
     mixins:
       - Asset
@@ -3082,7 +3079,6 @@ classes:
       - s4ener:Electricity
       - s4ener:Heat
     broad_mappings:
-      - brainwatt:HeatPump
       - s4ener:Device
     mixins:
       - Asset
@@ -3126,7 +3122,6 @@ classes:
       - s4ener:EnergyConsumer
       - s4ener:Electricity
     broad_mappings:
-      - brainwatt:ElectricalLoad
       - s4ener:Device
     mixins:
       - Asset
