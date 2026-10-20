@@ -1,9 +1,9 @@
-id: https://ribiflex.eu/ns_flexibility/dataset
+id: https://fieri.eu/ns_flexibility/dataset
 name: flexibility-dataset
-title: Flexibility dataset container
+title: FIERI flexibility dataset container
 description: |-
   Contenitore di serializzazione per le istanze di
-  linkml/flexibility_schema.linkml.yaml.
+  flexibility_schema.linkml.yaml (FIERI Flexibility Data Model).
 
   Lo schema di dominio non ha una classe radice (`tree_root`): ogni classe e'
   identificata da `id` e i riferimenti fra istanze sono per identificatore,
@@ -13,15 +13,15 @@ description: |-
   Non aggiunge ne' vincoli ne' semantica: FlexibilityGraph non ha class_uri di
   dominio e in RDF resta un nodo contenitore.
 
-  Uso (dalla radice del repo):
-    linkml-validate -s linkml/flexibility_dataset.linkml.yaml \
-                    -C FlexibilityGraph examples/example.yaml
+  Uso (da schema/):
+    linkml-validate -s flexibility_dataset.linkml.yaml \
+                    -C FlexibilityGraph ../use_cases/example.yaml
 
   Conversione a Turtle: linkml-convert risolve gli import relativi rispetto
-  alla CWD e non alla directory dello schema, quindi va lanciato da linkml/:
-    cd linkml && linkml-convert -s flexibility_dataset.linkml.yaml \
+  alla CWD e non alla directory dello schema, quindi va lanciato da schema/:
+    cd schema && linkml-convert -s flexibility_dataset.linkml.yaml \
                     -C FlexibilityGraph -t ttl \
-                    -o ../examples/example.ttl ../examples/example.yaml
+                    -o ../use_cases/example.ttl ../use_cases/example.yaml
 
 # Le prefisse sono ridichiarate identiche a quelle di
 # flexibility_schema.linkml.yaml: senza di esse i `class_uri` dello schema
@@ -29,7 +29,7 @@ description: |-
 # nell'RDF emesso da linkml-convert.
 prefixes:
   linkml: https://w3id.org/linkml/
-  flex: https://ribiflex.eu/ns_flexibility/
+  flex: https://fieri.eu/ns_flexibility/
   brick: https://ontology.brickschema.org/#
   s4bldg: https://saref.etsi.org/saref4bldg/
   s4ener: https://saref.etsi.org/saref4ener/
@@ -73,6 +73,24 @@ classes:
         inlined_as_list: true
       loads:
         range: FlexLoad
+        multivalued: true
+        inlined_as_list: true
+      bess:
+        range: FlexBess
+        multivalued: true
+        inlined_as_list: true
+      heat_pumps:
+        range: FlexHeatPump
+        multivalued: true
+        inlined_as_list: true
+      # Le ChargingPowerUnit arrivano annidate sotto evs (FlexEvcs.power_units),
+      # come gli EVSE.
+      data_centers:
+        range: FlexDataCenter
+        multivalued: true
+        inlined_as_list: true
+      sites:
+        range: Site
         multivalued: true
         inlined_as_list: true
       substations:
@@ -121,15 +139,19 @@ classes:
         inlined_as_list: true
       # -- corsia di mercato e dispacciamento --------------------------------
       # ballots e bids arrivano annidati sotto competitions (inlined_as_list
-      # nello schema); awards e availability_declarations, invece, sono liste
-      # proprie perche' BidAward e AvailabilityDeclaration sono RecordedFact
-      # riferiti per id.
+      # nello schema); awards, obligations e availability_declarations, invece,
+      # sono liste proprie perche' BidAward, FlexObligation e
+      # AvailabilityDeclaration sono RecordedFact riferiti per id.
       competitions:
         range: FlexCompetition
         multivalued: true
         inlined_as_list: true
       awards:
         range: BidAward
+        multivalued: true
+        inlined_as_list: true
+      obligations:
+        range: FlexObligation
         multivalued: true
         inlined_as_list: true
       availability_declarations:
