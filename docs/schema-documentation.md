@@ -2,7 +2,7 @@
 
 Questo documento descrive la struttura del metamodello del dominio Flessibilità e spiega come scrivere una configurazione YAML che lo istanzia, come esemplificato da `use_cases/uc_01/uc_01_instance_graph.yaml`. Le `description:` dello schema restano la fonte autoritativa per ogni classe e slot. Questo documento ne descrive la struttura d'insieme.
 
-Versione di riferimento dello schema: 5.5.1 (annotazione `version` di `SchemaMetadata`).
+Versione di riferimento dello schema: 7.0.0 (annotazione `version` di `SchemaMetadata`). I file in `schema/` sono generati da `ems-onto-schema/scripts/derive.py --project ribiflex` a partire dallo schema generico: si modifica quello, non la copia (vedi il README).
 
 ## 1. File coinvolti
 

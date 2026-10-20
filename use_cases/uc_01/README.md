@@ -9,7 +9,7 @@ Il caso d'uso mostra come il metamodello può rappresentare una limitazione di p
 
 Alle 18:41 il CIR perde la comunicazione con il RO e rientra in modalità autonoma: l'istruzione verso `EVCS-EXAMPLE-B` passa a `FAILED` e il BSP registra una `AvailabilityDeclaration` che riduce la capacità disponibile.
 
-Le istanze sono scritte contro lo schema `schema/flexibility_schema.linkml.yaml` versione 5.5.1. La struttura dello schema e le regole di scrittura delle configurazioni sono in [`docs/schema-documentation.md`](../../docs/schema-documentation.md).
+Le istanze sono scritte contro lo schema `schema/flexibility_schema.linkml.yaml` versione 7.0.0 (scritte contro la 5.5.1 e rivalidate senza modifiche: la 7.0.0 aggiunge solo elementi facoltativi). La struttura dello schema e le regole di scrittura delle configurazioni sono in [`docs/schema-documentation.md`](../../docs/schema-documentation.md).
 
 ## Contenuto della cartella
 
