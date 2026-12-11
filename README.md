@@ -6,13 +6,13 @@ Questo repository contiene il metamodello del dominio di flessibilità energetic
 
 ## Contenuto del repository
 
-| Percorso | Contenuto |
-|---|---|
-| `schema/flexibility_schema.linkml.yaml` | Metamodello di dominio (v5.5.1). |
+| Percorso                                   | Contenuto                                                                                                                                                                                                                            |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `schema/flexibility_schema.linkml.yaml`  | Metamodello di dominio (versione 7.2.0).                                                                                                                                                                                             |
 | `schema/flexibility_dataset.linkml.yaml` | Contenitore di serializzazione `FlexibilityGraph`: importa il metamodello ed aggiunge la classe radice con una lista per tipo concreto, così che una configurazione sia un unico documento YAML validabile e convertibile in RDF. |
-| `docs/schema-documentation.md` | Documentazione dello schema: struttura del file, i cinque livelli del modello, e guida alla scrittura di una configurazione YAML. |
-| `use_cases/uc_01/` | Caso d'uso UC-01, controllo di potenza delle EVCS da parte del BSP su OCPP e CIR-RO: scheda, istanze YAML e traduzione ontologica in formato Turtle. Vedi il [README del caso d'uso](use_cases/uc_01/README.md). |
-| `LICENSE` | Licenza del repository. |
+| `docs/schema-documentation.md`           | Documentazione dello schema: struttura del file, i cinque livelli del modello, e guida alla scrittura di una configurazione YAML.                                                                                                    |
+| `use_cases/uc_01/`                       | Caso d'uso UC-01, controllo di potenza delle EVCS da parte del BSP su OCPP e CIR-RO: scheda, istanze YAML e traduzione ontologica in formato Turtle. Vedi il [README del caso d&#39;uso](use_cases/uc_01/README.md).                  |
+| `LICENSE`                                | Licenza del repository.                                                                                                                                                                                                              |
 
 ## Avvio rapido
 
@@ -43,4 +43,4 @@ Per la struttura dello schema e per scrivere una nuova configurazione si parte d
 
 ## Versionamento dello schema
 
-La versione dello schema è l'annotazione `version` della classe astratta `SchemaMetadata` in `flexibility_schema.linkml.yaml` (oggi `5.5.1`). Ogni modifica allo schema deve aggiornarla; le istanze dei casi d'uso dichiarano nel commento di testa la versione contro cui sono state scritte.
+La versione dello schema è l'annotazione `version` della classe astratta `SchemaMetadata` in `flexibility_schema.linkml.yaml` (oggi 7.2.0). Ogni modifica allo schema deve aggiornarla; le istanze dei casi d'uso dichiarano nel commento di testa la versione contro cui sono state scritte.
