@@ -2,13 +2,13 @@
 
 Questo documento descrive la struttura del metamodello del dominio Flessibilità e spiega come scrivere una configurazione YAML che lo istanzia, come esemplificato da `use_cases/uc_01/uc_01_instance_graph.yaml`. Le `description:` dello schema restano la fonte autoritativa per ogni classe e slot. Questo documento ne descrive la struttura d'insieme.
 
-Versione di riferimento dello schema: 5.5.1 (annotazione `version` di `SchemaMetadata`).
+Versione di riferimento dello schema: 7.2.0 (annotazione `version` di `SchemaMetadata`).
 
 ## 1. File coinvolti
 
-| File | Ruolo |
-|---|---|
-| `schema/flexibility_schema.linkml.yaml` | Schema di dominio. Definisce prefissi, tipi, slot globali, enum e classi. Non ha una classe radice: ogni istanza è identificata da `id` e i riferimenti fra istanze sono per identificatore. |
+| File                                       | Ruolo                                                                                                                                                                                                                      |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `schema/flexibility_schema.linkml.yaml`  | Schema di dominio. Definisce prefissi, tipi, slot globali, enum e classi. Non ha una classe radice: ogni istanza è identificata da `id` e i riferimenti fra istanze sono per identificatore.                            |
 | `schema/flexibility_dataset.linkml.yaml` | Contenitore di serializzazione. Importa lo schema di dominio e aggiunge la sola classe `FlexibilityGraph` (`tree_root: true`), con una lista per tipo concreto. È lo schema contro cui si validano le configurazioni. |
 
 Lo schema descrive entità, relazioni e vincoli strutturali. I valori che compongono le serie temporali non sono istanze dello schema: sono indirizzati da `Origin.topic` e identificati da `Origin.series_key`.
@@ -19,15 +19,15 @@ Il file segue l'ordine canonico di uno schema LinkML.
 
 ### 2.1 Intestazione
 
-| Chiave | Valore / uso |
-|---|---|
-| `id` | `https://ribiflex.eu/ns_flexibility/`, base URI dello schema. |
-| `name` | `flexibility-schema`. |
-| `description` | Testo esteso con la regola fondante, i cinque livelli e le convenzioni. Da leggere per intero prima di modificare lo schema. |
-| `prefixes` | `linkml`, `flex` (namespace proprio), `brick`, `s4bldg`, `s4ener`, `saref`, `om`, `foaf`, `time`, `xsd`. |
-| `default_prefix` | `flex`: ogni classe o slot senza `class_uri`/`slot_uri` esplicito ricade in `https://ribiflex.eu/ns_flexibility/`. |
-| `imports` | `linkml:types` soltanto. Lo schema EMS non è importato: la continuità è dichiarata per mapping. |
-| `default_range` | `string`. |
+| Chiave             | Valore / uso                                                                                                                 |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| `id`             | `https://ribiflex.eu/ns_flexibility/`, base URI dello schema.                                                              |
+| `name`           | `flexibility-schema`.                                                                                                      |
+| `description`    | Testo esteso con la regola fondante, i cinque livelli e le convenzioni. Da leggere per intero prima di modificare lo schema. |
+| `prefixes`       | `linkml`, `flex` (namespace proprio), `brick`, `s4bldg`, `s4ener`, `saref`, `om`, `foaf`, `time`, `xsd`. |
+| `default_prefix` | `flex`: ogni classe o slot senza `class_uri`/`slot_uri` esplicito ricade in `https://ribiflex.eu/ns_flexibility/`.   |
+| `imports`        | `linkml:types` soltanto. Lo schema EMS non è importato: la continuità è dichiarata per mapping.                         |
+| `default_range`  | `string`.                                                                                                                  |
 
 ### 2.2 `types`
 
@@ -45,45 +45,45 @@ Ventisette slot dichiarati a livello di schema perché condivisi da più classi.
 
 Ventidue enumerazioni. Quando esiste un individuo corrispondente in SAREF4ENER, il valore dichiara `meaning:` e in RDF viene reso con quell'URI. Negli altri casi resta una stringa. Le principali:
 
-| Enum | Valori | Dove si usa |
-|---|---|---|
-| `Uom` | `KILOWATT`, `KILOWATT_HOUR`, `PERCENT`, `NONE`, `EURO_PER_KILOWATT_HOUR`, ... (54 valori) | `Property.uom`, `ProfileParameter.uom` |
-| `OriginType` | `ACTUAL`, `FORECASTED`, `PLANNED`, `ESTIMATED`, `BASELINE`, `ACTUAL_15MINUTES`, `ACTUAL_1HOUR`, ... | `Origin.type`, la provenienza della serie |
-| `SeriesUsage` | `EXPECTED`, `MINIMUM`, `MAXIMUM`, `AVERAGE`, `BASELINE`, `SET_POINT`, `UPFLEX`, `DOWNFLEX`, `CONSUMPTION`, `PRODUCTION`, `NOMINATED`, `DELIVERED` | `Origin.usage`, il ruolo di mercato della serie |
-| `MeasurementAuthority` | `BSP`, `DSO`, `TSO`, `METER_OPERATOR` | `Origin.authority` |
-| `BaselineMethod` | `BSP_DECLARED`, `HISTORICAL_AVERAGE`, `DSO_DETERMINED` | `Origin.baseline_method`, `MarketProfile.allowed_baseline_methods` |
-| `NeedDirection` | `IMPORT`, `EXPORT` | direzione di modulazione e verso della domanda |
-| `PowerType` | `ACTIVE`, `REACTIVE`, `APPARENT` | `ModulationCapability`, `ParticipationThreshold`, `FlexRequest` |
-| `AggregateType` | `UVA`, `PV`, `EV`, `BESS`, `HEAT_PUMP`, `DEMAND_RESPONSE`, `MIXED` | `Aggregate.aggregate_type` |
-| `QualificationStatus` | `DRAFT`, `PENDING_DSO_APPROVAL`, `QUALIFIED`, `REJECTED` | `FlexInterface.qualification_status` (proiezione corrente) |
-| `EnrollmentStatus` | `DRAFT`, `REQUESTED`, `PENDING_DSO_APPROVAL`, `QUALIFIED`, `SUSPENDED`, `REVOKED`, `EXPIRED`, `REJECTED` | `FlexEnrollment.enrollment_status` (record datato) |
-| `MarketType` | `AVAILABILITY_AND_UTILISATION`, `UTILISATION_ONLY` | `MarketProfile`, `FlexCompetition` |
-| `BidStatus` | `DRAFT`, `SUBMITTED`, `ACCEPTED`, `PARTIALLY_ACCEPTED`, `REJECTED` | `FlexBid.status` |
-| `AwardStage` | `PRELIMINARY`, `DEFINITIVE` | `BidAward.stage` |
-| `AvailabilityChangeCause` | `ASSET_FAULT`, `MAINTENANCE`, `ELIGIBILITY_LOSS`, `CONSENT_REVOKED`, `GRID_CONSTRAINT`, `FORECAST_REVISION`, `OTHER` | `AvailabilityDeclaration.cause` |
-| `InstructionStatus` | `ISSUED`, `ACCEPTED`, `REJECTED`, `IN_PROGRESS`, `COMPLETED`, `CANCELLED`, `FAILED`, `EXPIRED` | `FlexInstruction.status` |
-| `NominationStatus` | `CALCULATED`, `SUBMITTED`, `CONFIRMED`, `FAILED` | `FlexNomination.status` |
-| `SettlementStage` | `SIMULATED`, `PRELIMINARY`, `RECONCILED` | `SettlementDetermination.stage` |
-| `GridPerimeterType` | `PRIMARY_SUBSTATION`, `SECONDARY_SUBSTATION`, `FEEDER`, `ZONE` | `GridPerimeter.perimeter_type` |
-| `ControlGranularity` | `STATION`, `EVSE` | `FlexEvcs.control_granularity` |
-| `SetpointUnit` | `KILOWATT`, `AMPERE` | `ModulationCapability.setpoint_unit` |
-| `ConnectorType`, `CurrentType` | `TYPE2`, `CCS2`, ... / `AC_1_PHASE`, `AC_3_PHASE`, `DC` | `Evse` |
+| Enum                               | Valori                                                                                                                                                                    | Dove si usa                                                            |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `Uom`                            | `KILOWATT`, `KILOWATT_HOUR`, `PERCENT`, `NONE`, `EURO_PER_KILOWATT_HOUR`, ... (54 valori)                                                                       | `Property.uom`, `ProfileParameter.uom`                             |
+| `OriginType`                     | `ACTUAL`, `FORECASTED`, `PLANNED`, `ESTIMATED`, `BASELINE`, `ACTUAL_15MINUTES`, `ACTUAL_1HOUR`, ...                                                         | `Origin.type`, la provenienza della serie                            |
+| `SeriesUsage`                    | `EXPECTED`, `MINIMUM`, `MAXIMUM`, `AVERAGE`, `BASELINE`, `SET_POINT`, `UPFLEX`, `DOWNFLEX`, `CONSUMPTION`, `PRODUCTION`, `NOMINATED`, `DELIVERED` | `Origin.usage`, il ruolo di mercato della serie                      |
+| `MeasurementAuthority`           | `BSP`, `DSO`, `TSO`, `METER_OPERATOR`                                                                                                                             | `Origin.authority`                                                   |
+| `BaselineMethod`                 | `BSP_DECLARED`, `HISTORICAL_AVERAGE`, `DSO_DETERMINED`                                                                                                              | `Origin.baseline_method`, `MarketProfile.allowed_baseline_methods` |
+| `NeedDirection`                  | `IMPORT`, `EXPORT`                                                                                                                                                    | direzione di modulazione e verso della domanda                         |
+| `PowerType`                      | `ACTIVE`, `REACTIVE`, `APPARENT`                                                                                                                                    | `ModulationCapability`, `ParticipationThreshold`, `FlexRequest`  |
+| `AggregateType`                  | `UVA`, `PV`, `EV`, `BESS`, `HEAT_PUMP`, `DEMAND_RESPONSE`, `MIXED`                                                                                          | `Aggregate.aggregate_type`                                           |
+| `QualificationStatus`            | `DRAFT`, `PENDING_DSO_APPROVAL`, `QUALIFIED`, `REJECTED`                                                                                                          | `FlexInterface.qualification_status` (proiezione corrente)           |
+| `EnrollmentStatus`               | `DRAFT`, `REQUESTED`, `PENDING_DSO_APPROVAL`, `QUALIFIED`, `SUSPENDED`, `REVOKED`, `EXPIRED`, `REJECTED`                                                  | `FlexEnrollment.enrollment_status` (record datato)                   |
+| `MarketType`                     | `AVAILABILITY_AND_UTILISATION`, `UTILISATION_ONLY`                                                                                                                    | `MarketProfile`, `FlexCompetition`                                 |
+| `BidStatus`                      | `DRAFT`, `SUBMITTED`, `ACCEPTED`, `PARTIALLY_ACCEPTED`, `REJECTED`                                                                                              | `FlexBid.status`                                                     |
+| `AwardStage`                     | `PRELIMINARY`, `DEFINITIVE`                                                                                                                                           | `BidAward.stage`                                                     |
+| `AvailabilityChangeCause`        | `ASSET_FAULT`, `MAINTENANCE`, `ELIGIBILITY_LOSS`, `CONSENT_REVOKED`, `GRID_CONSTRAINT`, `FORECAST_REVISION`, `OTHER`                                        | `AvailabilityDeclaration.cause`                                      |
+| `InstructionStatus`              | `ISSUED`, `ACCEPTED`, `REJECTED`, `IN_PROGRESS`, `COMPLETED`, `CANCELLED`, `FAILED`, `EXPIRED`                                                            | `FlexInstruction.status`                                             |
+| `NominationStatus`               | `CALCULATED`, `SUBMITTED`, `CONFIRMED`, `FAILED`                                                                                                                  | `FlexNomination.status`                                              |
+| `SettlementStage`                | `SIMULATED`, `PRELIMINARY`, `RECONCILED`                                                                                                                            | `SettlementDetermination.stage`                                      |
+| `GridPerimeterType`              | `PRIMARY_SUBSTATION`, `SECONDARY_SUBSTATION`, `FEEDER`, `ZONE`                                                                                                    | `GridPerimeter.perimeter_type`                                       |
+| `ControlGranularity`             | `STATION`, `EVSE`                                                                                                                                                     | `FlexEvcs.control_granularity`                                       |
+| `SetpointUnit`                   | `KILOWATT`, `AMPERE`                                                                                                                                                  | `ModulationCapability.setpoint_unit`                                 |
+| `ConnectorType`, `CurrentType` | `TYPE2`, `CCS2`, ... / `AC_1_PHASE`, `AC_3_PHASE`, `DC`                                                                                                         | `Evse`                                                               |
 
 ### 2.5 `classes`
 
 Ottanta classi, di cui 50 concrete. Sono raggruppate nel file da commenti a banda (`# ====`) che seguono i cinque livelli del paragrafo 3. Ogni classe usa un insieme ricorrente di chiavi:
 
-| Chiave | Significato nello schema |
-|---|---|
-| `abstract` | Interfacce e mixin: non istanziabili, non compaiono nel contenitore. |
-| `is_a` / `mixins` | Eredità singola e composizione. Le classi concrete elencano i mixin per esteso (es. `FlexUva: [Asset, Aggregate, FlexInterface]`) perché LinkML non propaga i mixin di un mixin. |
-| `class_uri` | URI RDF della classe. Le classi con controparte SAREF la riusano (`Property` è `saref:Property`, `Origin` è `s4ener:TimeSeries`, `Asset` è `saref:Device`, `FlexRequest`, `FlexOffer`, `FlexInstruction` sono le omonime `s4ener:`); tutte le altre restano nello spazio `flex:`. |
-| `exact_mappings`, `close_mappings`, `related_mappings`, `narrow_mappings`, `broad_mappings` | Allineamento a SAREF/SAREF4ENER senza condividere il `class_uri`. |
-| `slots` | Slot globali usati dalla classe. |
-| `attributes` | Slot propri della classe, con `range`, `required`, `multivalued`, `inlined_as_list`. |
-| `slot_usage` | Restrizioni locali su slot ereditati (es. `derived_from: required: true` sugli aggregati tipizzati). |
-| `unique_keys` | Vincoli di unicità (es. `Origin.series_key`, la coppia `Origin.topic`+`version`, `FlexInstruction.idempotency_key`). |
-| `annotations` | Metadati per i generatori di UI/GraphQL. |
+| Chiave                                                                                                | Significato nello schema                                                                                                                                                                                                                                                                                   |
+| ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `abstract`                                                                                          | Interfacce e mixin: non istanziabili, non compaiono nel contenitore.                                                                                                                                                                                                                                       |
+| `is_a` / `mixins`                                                                                 | Eredità singola e composizione. Le classi concrete elencano i mixin per esteso (es. `FlexUva: [Asset, Aggregate, FlexInterface]`) perché LinkML non propaga i mixin di un mixin.                                                                                                                       |
+| `class_uri`                                                                                         | URI RDF della classe. Le classi con controparte SAREF la riusano (`Property` è `saref:Property`, `Origin` è `s4ener:TimeSeries`, `Asset` è `saref:Device`, `FlexRequest`, `FlexOffer`, `FlexInstruction` sono le omonime `s4ener:`); tutte le altre restano nello spazio `flex:`. |
+| `exact_mappings`, `close_mappings`, `related_mappings`, `narrow_mappings`, `broad_mappings` | Allineamento a SAREF/SAREF4ENER senza condividere il `class_uri`.                                                                                                                                                                                                                                        |
+| `slots`                                                                                             | Slot globali usati dalla classe.                                                                                                                                                                                                                                                                           |
+| `attributes`                                                                                        | Slot propri della classe, con `range`, `required`, `multivalued`, `inlined_as_list`.                                                                                                                                                                                                               |
+| `slot_usage`                                                                                        | Restrizioni locali su slot ereditati (es. `derived_from: required: true` sugli aggregati tipizzati).                                                                                                                                                                                                     |
+| `unique_keys`                                                                                       | Vincoli di unicità (es. `Origin.series_key`, la coppia `Origin.topic`+`version`, `FlexInstruction.idempotency_key`).                                                                                                                                                                              |
+| `annotations`                                                                                       | Metadati per i generatori di UI/GraphQL.                                                                                                                                                                                                                                                                   |
 
 ## 3. I cinque livelli del modello
 
@@ -108,23 +108,27 @@ Gli asset di sola topologia o contesto conservano il nome semplice e non impleme
 Ogni tecnologia che può erogare flessibilità esiste una volta sola, si chiama `Flex*` e implementa `FlexInterface`. Non esistono coppie tipo semplice / tipo flex né un ripiego generico, quindi abilitare una nuova tecnologia significa aggiungere una classe `Flex*`.
 
 `FlexInterface` è una classe astratta che dichiara:
-- le misure stimate ed effettive della flessibilità (`baseline_power`, `estimated_upflex`, etc., tutte con range `Property`)
-- la capacità di modulazione offerta dalla risorsa, vedi `ModulationCapability` 
-- vari collegamenti verso le classi che modellano la parte di mercato
-  
-`ModulationCapability` è l'inviluppo di modulazione per una coppia (`power_type`, `direction`)
-- range operativi: `min_power`, `max_power`, `ramp_rate_kw_per_min`, etc.
-- vocabolario di comando: `setpoint_unit`, `setpoint_step`, `min_command_interval`, `max_schedule_points`, `supports_suspension`. 
-È attribuito alla risorsa (`resource`), perché l'ottimizzazione sia indipendente dal protocollo. Il connettore fisico non ne è il soggetto.
 
-Le sei risorse che implementano l'interfaccia di flessibilità: `FlexPv`, `FlexPod`, `FlexHeatPump`, `FlexLoad`, `FlexBess`, `FlexEvcs`. 
+- le misure stimate ed effettive della flessibilità (`baseline_power`, `estimated_upflex`, etc., tutte con range `Property`)
+- la capacità di modulazione offerta dalla risorsa, vedi `ModulationCapability`
+- vari collegamenti verso le classi che modellano la parte di mercato
+
+`ModulationCapability` è l'inviluppo di modulazione per una coppia (`power_type`, `direction`)
+
+- range operativi: `min_power`, `max_power`, `ramp_rate_kw_per_min`, etc.
+- vocabolario di comando: `setpoint_unit`, `setpoint_step`, `min_command_interval`, `max_schedule_points`, `supports_suspension`.
+  È attribuito alla risorsa (`resource`), perché l'ottimizzazione sia indipendente dal protocollo. Il connettore fisico non ne è il soggetto.
+
+Le sei risorse che implementano l'interfaccia di flessibilità: `FlexPv`, `FlexPod`, `FlexHeatPump`, `FlexLoad`, `FlexBess`, `FlexEvcs`.
 
 `Aggregate` che modella l'aggregazione generica di più risorse, la versione specializzata e più comune è `FlexUva`.
 
 ### 3.4 Abilitazione
+
 Tutte le seguenti classi modellano relazioni multiple e che vanno auditate nel tempo, come l'abilitazione di risorse o l'aggregazione sotto un Uva.
 
 Record bitemporali in sola aggiunta, tutti con mixin `RecordedFact`:
+
 - `FlexEnrollment` (stato di abilitazione presso il DSO, `enabled_quantity_kw`, `perimeter`, `market_profile`)
 - `EndUserConsent` (adesione dell'utente finale)
 - `AggregateMembership` (appartenenza datata di una risorsa a un'unità)
@@ -134,11 +138,13 @@ Record bitemporali in sola aggiunta, tutti con mixin `RecordedFact`:
 - `MarketProfile` è la configurazione versionata del profilo di mercato, con `parameters` (`ProfileParameter`, coppie chiave/valore tipizzate) e `thresholds` (`ParticipationThreshold`, soglie minime per `power_type`/`direction`), entrambi inline.
 
 ### 3.5 Mercato
+
 Asta: `FlexCompetition` (il prodotto pubblicato dal DSO su un `perimeter`) contiene i `FlexBallot` (gruppi di `FlexInterface` legati ad una certa quota di flessibilità offerta), che contengono inline i `FlexBid`, le offerte di nomina di flessibilità. `BidAward` è l'esito d'asta per una `FlexBid`; `AvailabilityDeclaration` è la variazione di disponibilità dichiarata dal BSP dopo il bid.
 
-Dispacciamento: 
+Dispacciamento:
+
 - `FlexRequest`, ordine di fornitura del DSO, collegato all'esito d'asta tramite `award`
-- `FlexOffer`, offerta di dispacciamento, `produced_by` la risorsa, `includes` una o più `Origin` di setpoint 
+- `FlexOffer`, offerta di dispacciamento, `produced_by` la risorsa, `includes` una o più `Origin` di setpoint
 - `FlexInstruction`, comando verso la risorsa che referenzia la serie temporale che attua la richiesta di flessibilità, tipicamente un setpoint
 
 Nomina e consuntivazione: `FlexNomination` (potenza nominata come serie), `SettlementDetermination`, `SettledAmount`, `RedistributionShare`.
@@ -147,12 +153,12 @@ Catena completa: `FlexCompetition → FlexBallot → FlexBid → BidAward → Fl
 
 ## 4. Mixin astratti trasversali
 
-| Mixin | Slot | Chi lo usa |
-|---|---|---|
-| `EffectivePeriod` | `effective_period_start`, `effective_period_end` | `FlexRequest`, `FlexOffer` (mappati su `s4ener:hasEffectivePeriod`) |
-| `RecordedFact` | `valid_from` (obbl.), `valid_to`, `recorded_at` (obbl.), `recorded_by`, `supersedes` | tutti i record di abilitazione, `BidAward`, `AvailabilityDeclaration`, `FlexNomination`, consuntivazione |
-| `MarketWindow` | `window_start`, `window_end` | `FlexCompetition`, `FlexNomination`, `AvailabilityDeclaration`, `SettlementDetermination`, `SettledAmount` |
-| `Priced` | `availability_price_eur`, `utilisation_price_eur` | `FlexCompetition`, `FlexBid` |
+| Mixin               | Slot                                                                                           | Chi lo usa                                                                                                           |
+| ------------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `EffectivePeriod` | `effective_period_start`, `effective_period_end`                                           | `FlexRequest`, `FlexOffer` (mappati su `s4ener:hasEffectivePeriod`)                                            |
+| `RecordedFact`    | `valid_from` (obbl.), `valid_to`, `recorded_at` (obbl.), `recorded_by`, `supersedes` | tutti i record di abilitazione, `BidAward`, `AvailabilityDeclaration`, `FlexNomination`, consuntivazione       |
+| `MarketWindow`    | `window_start`, `window_end`                                                               | `FlexCompetition`, `FlexNomination`, `AvailabilityDeclaration`, `SettlementDetermination`, `SettledAmount` |
+| `Priced`          | `availability_price_eur`, `utilisation_price_eur`                                          | `FlexCompetition`, `FlexBid`                                                                                     |
 
 `RecordedFact` distingue il tempo di validità (`valid_from`/`valid_to`) dal tempo di registrazione (`recorded_at`). Una correzione non aggiorna il record, ma ne aggiunge uno nuovo con `supersedes` verso quello sostituito. Lo schema esprime questa semantica nella struttura dei record. La sola aggiunta è garantita dal componente di scrittura.
 
@@ -164,39 +170,39 @@ Una configurazione è un unico documento YAML la cui radice è un'istanza di `Fl
 
 Collezioni di asset, misura e flessibilità (livelli 1, 2 e 3):
 
-| Chiave | Tipo |
-|---|---|
+| Chiave          | Tipo                     |
+| --------------- | ------------------------ |
 | `substations` | `ElectricalSubstation` |
-| `perimeters` | `GridPerimeter` |
-| `uvas` | `FlexUva` |
-| `pods` | `FlexPod` |
-| `pvs` | `FlexPv` |
-| `evs` | `FlexEvcs` |
-| `loads` | `FlexLoad` |
-| `properties` | `Property` |
-| `origins` | `Origin` |
+| `perimeters`  | `GridPerimeter`        |
+| `uvas`        | `FlexUva`              |
+| `pods`        | `FlexPod`              |
+| `pvs`         | `FlexPv`               |
+| `evs`         | `FlexEvcs`             |
+| `loads`       | `FlexLoad`             |
+| `properties`  | `Property`             |
+| `origins`     | `Origin`               |
 
 Collezioni di abilitazione e mercato (livelli 4 e 5):
 
-| Chiave | Tipo |
-|---|---|
-| `market_profiles` | `MarketProfile` |
-| `enrollments` | `FlexEnrollment` |
-| `consents` | `EndUserConsent` |
-| `memberships` | `AggregateMembership` |
-| `inclusions` | `AggregateInclusion` |
-| `meterings` | `MeteringInfrastructure` |
-| `external_identifiers` | `ExternalIdentifier` |
-| `competitions` | `FlexCompetition` (con `ballots` e `bids` annidati) |
-| `awards` | `BidAward` |
-| `availability_declarations` | `AvailabilityDeclaration` |
-| `requests` | `FlexRequest` |
-| `offers` | `FlexOffer` |
-| `instructions` | `FlexInstruction` |
-| `nominations` | `FlexNomination` |
-| `settlements` | `SettlementDetermination` |
-| `settled_amounts` | `SettledAmount` |
-| `redistribution_shares` | `RedistributionShare` |
+| Chiave                        | Tipo                                                      |
+| ----------------------------- | --------------------------------------------------------- |
+| `market_profiles`           | `MarketProfile`                                         |
+| `enrollments`               | `FlexEnrollment`                                        |
+| `consents`                  | `EndUserConsent`                                        |
+| `memberships`               | `AggregateMembership`                                   |
+| `inclusions`                | `AggregateInclusion`                                    |
+| `meterings`                 | `MeteringInfrastructure`                                |
+| `external_identifiers`      | `ExternalIdentifier`                                    |
+| `competitions`              | `FlexCompetition` (con `ballots` e `bids` annidati) |
+| `awards`                    | `BidAward`                                              |
+| `availability_declarations` | `AvailabilityDeclaration`                               |
+| `requests`                  | `FlexRequest`                                           |
+| `offers`                    | `FlexOffer`                                             |
+| `instructions`              | `FlexInstruction`                                       |
+| `nominations`               | `FlexNomination`                                        |
+| `settlements`               | `SettlementDetermination`                               |
+| `settled_amounts`           | `SettledAmount`                                         |
+| `redistribution_shares`     | `RedistributionShare`                                   |
 
 Non esistono collezioni di primo livello per `FlexBess`, `FlexHeatPump`, gli aggregati tipizzati, `Evse`, `ModulationCapability`, `FlexBallot`, `FlexBid`, `ProfileParameter`, `ParticipationThreshold` né per gli asset di sola topologia diversi da `ElectricalSubstation`. `FlexBess`, `FlexHeatPump`, gli aggregati tipizzati e gli asset di topologia vanno aggiunti al contenitore se servono. Le altre classi sono sempre annidate nella classe che le possiede.
 
@@ -205,6 +211,7 @@ Non esistono collezioni di primo livello per `FlexBess`, `FlexHeatPump`, gli agg
 Regola: uno slot con `inlined_as_list: true` (o `inlined: true`) nello schema richiede l'oggetto completo; ogni altro slot con range di classe richiede l'`id`.
 
 Annidati (oggetto completo):
+
 - `capabilities` di ogni risorsa flessibile (`ModulationCapability`);
 - `evses` di `FlexEvcs` (`Evse`);
 - `parameters` e `thresholds` di `MarketProfile`;
@@ -216,54 +223,55 @@ Tutto il resto è per riferimento (solo `id`), incluse le misure (`session_power
 
 Gli `id` sono CURIE nel prefisso `flex:`; in RDF si espandono in `https://ribiflex.eu/ns_flexibility/...`. Convenzione osservata in UC-01:
 
-| Prefisso di `id` | Classe |
-|---|---|
-| `flex:asset/<CODICE>` | asset fisici (`ElectricalSubstation`, `FlexPod`, `FlexEvcs`, `FlexLoad`, `FlexPv`) |
-| `flex:asset/<EVCS>/EVSE-<n>` | `Evse` |
-| `flex:node/<UVA>` | `FlexUva` |
-| `flex:perimeter/<CP>[/<FEEDER>]` | `GridPerimeter` |
-| `flex:cap/<RISORSA>/<POWER_TYPE>-<DIRECTION>` | `ModulationCapability` |
-| `flex:prop/<RISORSA>/<grandezza>` | `Property` |
-| `flex:origin/<RISORSA>/<grandezza>/<TYPE o etichetta>` | `Origin` |
-| `flex:profile/...`, `flex:param/...`, `flex:threshold/...` | `MarketProfile` e suoi figli |
-| `flex:enrollment/...`, `flex:consent/...`, `flex:membership/<UVA>/<RISORSA>` | record di abilitazione |
-| `flex:competition/...`, `flex:ballot/...`, `flex:bid/...`, `flex:award/...`, `flex:request/...`, `flex:offer/...`, `flex:instruction/...`, `flex:nomination/...`, `flex:declaration/...` | classi di mercato |
+| Prefisso di `id`                                                                                                                                                                                         | Classe                                                                                       |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `flex:asset/<CODICE>`                                                                                                                                                                                    | asset fisici (`ElectricalSubstation`, `FlexPod`, `FlexEvcs`, `FlexLoad`, `FlexPv`) |
+| `flex:asset/<EVCS>/EVSE-<n>`                                                                                                                                                                             | `Evse`                                                                                     |
+| `flex:node/<UVA>`                                                                                                                                                                                        | `FlexUva`                                                                                  |
+| `flex:perimeter/<CP>[/<FEEDER>]`                                                                                                                                                                         | `GridPerimeter`                                                                            |
+| `flex:cap/<RISORSA>/<POWER_TYPE>-<DIRECTION>`                                                                                                                                                            | `ModulationCapability`                                                                     |
+| `flex:prop/<RISORSA>/<grandezza>`                                                                                                                                                                        | `Property`                                                                                 |
+| `flex:origin/<RISORSA>/<grandezza>/<TYPE o etichetta>`                                                                                                                                                   | `Origin`                                                                                   |
+| `flex:profile/...`, `flex:param/...`, `flex:threshold/...`                                                                                                                                           | `MarketProfile` e suoi figli                                                               |
+| `flex:enrollment/...`, `flex:consent/...`, `flex:membership/<UVA>/<RISORSA>`                                                                                                                         | record di abilitazione                                                                       |
+| `flex:competition/...`, `flex:ballot/...`, `flex:bid/...`, `flex:award/...`, `flex:request/...`, `flex:offer/...`, `flex:instruction/...`, `flex:nomination/...`, `flex:declaration/...` | classi di mercato                                                                            |
 
 ### 5.4 Campi obbligatori
 
-| Classe | Obbligatori |
-|---|---|
-| ogni asset (`Asset`) | `id`, `name`, `creation_date` |
-| `GridPerimeter` | `perimeter_type` |
-| `Property` | `id`, `name`, `uom` |
-| `Origin` | `id`, `name`, `type`, `topic`, `series_key`, `property` |
-| `Aggregate` (quindi `FlexUva`) | `aggregate_type` |
-| aggregati tipizzati | `derived_from` |
-| `ModulationCapability` | `id`, `name`, `power_type`, `direction` |
-| ogni `RecordedFact` | `valid_from`, `recorded_at` |
-| `MarketProfile` | `id`, `name`, `version`, `valid_from` |
-| `ProfileParameter` | `key`, `value`, `market_profile` |
-| `ParticipationThreshold` | `power_type`, `min_power`, `market_profile` |
-| `FlexEnrollment` | `resource`, `enrollment_status`, `market_profile`, `perimeter` |
-| `EndUserConsent` | `resource`, `end_user_ref` |
-| `AggregateMembership` | `aggregate`, `resource` |
-| `AggregateInclusion` | `container`, `included` |
-| `MeteringInfrastructure` | `resource`, `settlement_conformant` |
-| `ExternalIdentifier` | `system`, `external_key`, `resource` |
-| `FlexBallot` | `competition` |
-| `FlexBid` | `offered_capacity`, `status`, `ballot` |
-| `BidAward` | `bid`, `resource`, `stage` |
-| `AvailabilityDeclaration` | `bid`, `resource`, `available_capacity_kw`, `cause` |
-| `FlexRequest` | `award`, `requested_power_kw` |
-| `FlexOffer` | `creation_time`, `produced_by` |
-| `FlexInstruction` | `status`, `relates_to_offer` |
-| `FlexNomination` | `resource`, `market_profile`, `nominated_power`, `status` |
-| `SettlementDetermination` | `resource`, `market_profile`, `stage` |
-| `SettledAmount` | `resource`, `settled_amount_eur` |
-| `RedistributionShare` | `settled_amount`, `beneficiary_resource`, `amount_eur` |
+| Classe                             | Obbligatori                                                            |
+| ---------------------------------- | ---------------------------------------------------------------------- |
+| ogni asset (`Asset`)             | `id`, `name`, `creation_date`                                    |
+| `GridPerimeter`                  | `perimeter_type`                                                     |
+| `Property`                       | `id`, `name`, `uom`                                              |
+| `Origin`                         | `id`, `name`, `type`, `topic`, `series_key`, `property`    |
+| `Aggregate` (quindi `FlexUva`) | `aggregate_type`                                                     |
+| aggregati tipizzati                | `derived_from`                                                       |
+| `ModulationCapability`           | `id`, `name`, `power_type`, `direction`                        |
+| ogni `RecordedFact`              | `valid_from`, `recorded_at`                                        |
+| `MarketProfile`                  | `id`, `name`, `version`, `valid_from`                          |
+| `ProfileParameter`               | `key`, `value`, `market_profile`                                 |
+| `ParticipationThreshold`         | `power_type`, `min_power`, `market_profile`                      |
+| `FlexEnrollment`                 | `resource`, `enrollment_status`, `market_profile`, `perimeter` |
+| `EndUserConsent`                 | `resource`, `end_user_ref`                                         |
+| `AggregateMembership`            | `aggregate`, `resource`                                            |
+| `AggregateInclusion`             | `container`, `included`                                            |
+| `MeteringInfrastructure`         | `resource`, `settlement_conformant`                                |
+| `ExternalIdentifier`             | `system`, `external_key`, `resource`                             |
+| `FlexBallot`                     | `competition`                                                        |
+| `FlexBid`                        | `offered_capacity`, `status`, `ballot`                           |
+| `BidAward`                       | `bid`, `resource`, `stage`                                       |
+| `AvailabilityDeclaration`        | `bid`, `resource`, `available_capacity_kw`, `cause`            |
+| `FlexRequest`                    | `award`, `requested_power_kw`                                      |
+| `FlexOffer`                      | `creation_time`, `produced_by`                                     |
+| `FlexInstruction`                | `status`, `relates_to_offer`                                       |
+| `FlexNomination`                 | `resource`, `market_profile`, `nominated_power`, `status`      |
+| `SettlementDetermination`        | `resource`, `market_profile`, `stage`                            |
+| `SettledAmount`                  | `resource`, `settled_amount_eur`                                   |
+| `RedistributionShare`            | `settled_amount`, `beneficiary_resource`, `amount_eur`           |
 
-`id` è obbligatorio per ogni classe. 
-Formati: 
+`id` è obbligatorio per ogni classe.
+Formati:
+
 - i `datetime` vanno scritti con offset (`"2026-09-17T18:00:00+02:00"`) e tra virgolette
 - le durate seguono il pattern di `IsoDuration` (`PT15M`)
 - i valori di enum vanno scritti esattamente come in `permissible_values` (maiuscoli con underscore)
@@ -423,7 +431,7 @@ Nel Turtle generato le istanze dichiarano il solo tipo foglia: l'appartenenza a 
 
 ## 7. Riferimenti
 
-- LinkML: <https://linkml.io/linkml/>
-- SAREF core: <https://saref.etsi.org/core/>
-- SAREF4ENER (ETSI TS 103 410-1): <https://saref.etsi.org/saref4ener/>
+- LinkML: [https://linkml.io/linkml/](https://linkml.io/linkml/)
+- SAREF core: [https://saref.etsi.org/core/](https://saref.etsi.org/core/)
+- SAREF4ENER (ETSI TS 103 410-1): [https://saref.etsi.org/saref4ener/](https://saref.etsi.org/saref4ener/)
 - Caso d'uso UC-01: [`use_cases/uc_01/README.md`](../use_cases/uc_01/README.md)
